@@ -1,0 +1,259 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>JavaScript Weekly</title>
+    <description>A newsletter of JavaScript articles, news and cool projects</description>
+    <link>https://javascriptweekly.com/</link>
+    <item>
+      <title>Vite finally beats webpack in the State of JS</title>
+      <link>https://javascriptweekly.com/issues/815</link>
+      <description>
+
+  
+
+    
+    
+    
+  
+
+
+
+
+&lt;table border=0 cellpadding=0 cellspacing=0 align="center" border="0"&gt;
+  &lt;tr&gt;&lt;td style="font-size: 15px; line-height: 1.48em;"&gt;
+  &lt;div&gt;    
+    &lt;table border=0 cellpadding=0 cellspacing=0 border=0 cellpadding=0 cellspacing=0&gt;&lt;tr&gt;
+&lt;td align="left" style="padding-left: 4px; font-size: 15px; line-height: 1.48em;"&gt;&lt;p&gt;#​815 — December 15, 2026&lt;/p&gt;&lt;/td&gt;
+&lt;td align="right" style="padding-right: 4px; font-size: 15px; line-height: 1.48em;"&gt;&lt;p&gt;&lt;a href="https://javascriptweekly.com/link/194350/rss" style=" color: #3366aa;"&gt;Read on the Web&lt;/a&gt;&lt;/p&gt;&lt;/td&gt;
+&lt;/tr&gt;&lt;/table&gt;
+
+&lt;table border=0 cellpadding=0 cellspacing=0 border=0 cellpadding=0 cellspacing=0&gt;&lt;tr&gt;&lt;td style=" font-size: 15px; line-height: 1.48em;"&gt;&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;
+    
+    &lt;table border=0 cellpadding=0 cellspacing=0 border=0 cellpadding=0 cellspacing=0&gt;&lt;tr&gt;&lt;td style="font-size: 15px; line-height: 1.48em; padding: 0 12px;"&gt;&lt;p&gt;JavaScript Weekly&lt;/p&gt;&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;
+&lt;table border=0 cellpadding=0 cellspacing=0 border=0 cellpadding=0 cellspacing=0&gt;&lt;tr&gt;&lt;td style="font-size: 15px; line-height: 1.48em;"&gt;
+  &lt;a href="https://javascriptweekly.com/link/194286/rss" style=" color: #3366aa;"&gt;&lt;img src="https://res.cloudinary.com/cpress/image/upload/w_1280,e_sharpen:60,q_auto/nquddolksyfztgor61yh.jpg" width="640" style="    line-height: 100%;    "&gt;&lt;/a&gt;
+&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;
+
+&lt;table border=0 cellpadding=0 cellspacing=0 border=0 cellpadding=0 cellspacing=0&gt;&lt;tr&gt;&lt;td style="font-size: 15px; line-height: 1.48em; padding: 0px 15px;"&gt;&lt;p&gt;📊 The &lt;em&gt;State of JavaScript 2026&lt;/em&gt; Results&lt;/p&gt;&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;
+&lt;table border=0 cellpadding=0 cellspacing=0 border=0 cellpadding=0 cellspacing=0&gt;&lt;tr&gt;&lt;td style="font-size: 15px; line-height: 1.48em; padding: 0px 15px;"&gt;
+&lt;p&gt;&lt;a href="https://javascriptweekly.com/link/194286/rss" style=" color: #3366aa; font-weight: 500;   "&gt;The results of this year's State of JavaScript survey are out&lt;/a&gt;, and there's a lot more change than usual. Highlights in the results include:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;strong&gt;&lt;a href="https://javascriptweekly.com/link/194287/rss" style=" color: #3366aa; font-weight: 500;   "&gt;Vite&lt;/a&gt; has leapfrogged &lt;a href="https://javascriptweekly.com/link/194288/rss" style=" color: #3366aa; font-weight: 500;   "&gt;webpack&lt;/a&gt;.&lt;/strong&gt; For the first time in a decade, &lt;a href="https://javascriptweekly.com/link/194351/rss" style=" color: #3366aa; font-weight: 500;   "&gt;webpack isn't the most used build tool&lt;/a&gt;. Vite now wins for usage, while Rolldown leads on 'satisfaction'.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;strong&gt;🤖 AI is now writing more code than ever.&lt;/strong&gt; The median share developers say is AI-generated &lt;a href="https://javascriptweekly.com/link/194352/rss" style=" color: #3366aa; font-weight: 500;   "&gt;has leapt from 25% to 75%&lt;/a&gt; this year. They also say the effect of this on their mental state is mildly negative.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;strong&gt;&lt;a href="https://javascriptweekly.com/link/194289/rss" style=" color: #3366aa; font-weight: 500;   "&gt;Zed&lt;/a&gt; has become the #2 editor.&lt;/strong&gt; It's up three places, passing Vim and WebStorm, while Cursor fell to fifth. VS Code remains #1 by far.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;strong&gt;&lt;a href="https://javascriptweekly.com/link/194353/rss" style=" color: #3366aa; font-weight: 500;   "&gt;Next.js is the most used meta-framework&lt;/a&gt;, but also the least &lt;em&gt;liked&lt;/em&gt;.&lt;/strong&gt; &lt;a href="https://javascriptweekly.com/link/194290/rss" style=" color: #3366aa; font-weight: 500;   "&gt;Astro&lt;/a&gt; and &lt;a href="https://javascriptweekly.com/link/194291/rss" style=" color: #3366aa; font-weight: 500;   "&gt;TanStack Start&lt;/a&gt; score over 90% for satisfaction, and TanStack Start is the one people most 'want to try'.&lt;/p&gt;
+&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Survey creator &lt;a href="https://javascriptweekly.com/link/194292/rss" style=" color: #3366aa; font-weight: 500;   "&gt;Sacha Greif concludes on a reflective note&lt;/a&gt;, unsure whether the survey will return in the same form (or even &lt;em&gt;at all&lt;/em&gt;) next year.&lt;/p&gt;
+&lt;p&gt;Devographics&lt;/p&gt;
+&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;
+&lt;div style="   margin-top: 14px; margin-bottom: 8px;  "&gt;&lt;/div&gt;
+
+&lt;table border=0 cellpadding=0 cellspacing=0 border=0 cellpadding=0 cellspacing=0&gt;&lt;tr&gt;&lt;td style="font-size: 15px; line-height: 1.48em; padding: 0px 15px;"&gt;
+  &lt;a href="https://javascriptweekly.com/link/194285/rss" style=" color: #3366aa;   "&gt;&lt;img src="https://res.cloudinary.com/cpress/image/upload/c_limit,w_480,h_480,q_auto/copm/e9ba6290.png" width="110" height="110" style="padding-top: 12px; padding-left: 12px;     line-height: 100%; "&gt;&lt;/a&gt;
+  &lt;p&gt;&lt;span style="font-weight: 600; font-size: 1.1em; color: #000;"&gt;&lt;a href="https://javascriptweekly.com/link/194285/rss" title="www.meticulous.ai" style=" color: #3366aa;    font-size: 1.1em; line-height: 1.4em;"&gt;Agents Didn’t Clear Your Plate. They Dumped Reviews on It&lt;/a&gt;&lt;/span&gt; — Your agents write PRs in minutes, then eat your afternoon in review. When did ‘saving time’ start to mean babysitting agents’ work? Meticulous shows the exhaustive impact of every PR, with no developer effort. Devs at Dropbox &amp;amp; ElevenLabs have their afternoons back. You can too.&lt;/p&gt;
+  &lt;p&gt;Meticulous &lt;span style="text-transform: uppercase; margin-left: 4px; font-size: 0.9em;   color: #993 !important; padding: 1px 4px; "&gt;sponsor&lt;/span&gt;&lt;/p&gt;
+&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;
+
+&lt;table border=0 cellpadding=0 cellspacing=0 border=0 cellpadding=0 cellspacing=0&gt;&lt;tr&gt;&lt;td style="font-size: 15px; line-height: 1.48em; padding: 0px 15px;"&gt;
+  
+  &lt;p&gt;&lt;span style="font-weight: 600; font-size: 1.1em; color: #000;"&gt;&lt;a href="https://javascriptweekly.com/link/194293/rss" title="infrequently.org" style=" color: #3366aa;    font-size: 1.05em;"&gt;Contemporary Web Architecture Guidance&lt;/a&gt;&lt;/span&gt; — Alex cuts to the heart of what teams building new sites should focus on with eleven principles, starting by defaulting to a multi-page app architecture and running as little client-side code as needed. React and Angular fans, brace yourselves!&lt;/p&gt;
+  &lt;p&gt;Alex Russell &lt;/p&gt;
+&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;
+&lt;table border=0 cellpadding=0 cellspacing=0 border=0 cellpadding=0 cellspacing=0&gt;&lt;tr&gt;&lt;td style="font-size: 15px; line-height: 1.48em; padding: 0px 15px;"&gt;
+&lt;p&gt;&lt;strong&gt;IN BRIEF:&lt;/strong&gt;&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;a href="https://javascriptweekly.com/link/194294/rss" style=" color: #3366aa; font-weight: 500;   "&gt;Safari 27.3 has shipped&lt;/a&gt; with support for &lt;a href="https://javascriptweekly.com/link/194295/rss" style=" color: #3366aa; font-weight: 500;   "&gt;the &lt;em&gt;Temporal API&lt;/em&gt;&lt;/a&gt;, so JavaScript's modern date/time API is now in all major browsers.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;Allegedly, &lt;a href="https://javascriptweekly.com/link/194296/rss" style=" color: #3366aa; font-weight: 500;   "&gt;Bun&lt;/a&gt; 1.5 might be out later today. Bun's release dates slip all the time, but if you want to get ahead of breaking changes, &lt;a href="https://javascriptweekly.com/link/194297/rss" style=" color: #3366aa; font-weight: 500;   "&gt;here's a recent PR covering them&lt;/a&gt;.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;The Microsoft Edge team &lt;a href="https://javascriptweekly.com/link/194298/rss" style=" color: #3366aa; font-weight: 500;   "&gt;introduces the &lt;em&gt;Web Install API&lt;/em&gt;&lt;/a&gt;, a way for sites to offer an 'install' button, not just for their own web apps but for those on other sites too. (Chrome and Edge 158+ on desktop only, for now.)&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;a href="https://javascriptweekly.com/link/194299/rss" style=" color: #3366aa; font-weight: 500;   "&gt;ESLint is asking for help&lt;/a&gt; to raise monthly donations from $8,600 to $20,000 so its maintainers can spend more time on modernization.&lt;/p&gt;
+&lt;/li&gt;
+&lt;/ul&gt;
+&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;
+&lt;table border=0 cellpadding=0 cellspacing=0 border=0 cellpadding=0 cellspacing=0&gt;&lt;tr&gt;&lt;td style="font-size: 15px; line-height: 1.48em; padding: 0px 15px;"&gt;
+&lt;p&gt;&lt;strong&gt;RELEASES:&lt;/strong&gt;&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;a href="https://javascriptweekly.com/link/194300/rss" style=" color: #3366aa; font-weight: 500;   "&gt;Astro 7.5&lt;/a&gt; – Now with 'portable build output' so you can build your site in CI and move &lt;code&gt;dist/&lt;/code&gt; elsewhere without rebuilding. There's also a new Rust-powered image service.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;a href="https://javascriptweekly.com/link/194303/rss" style=" color: #3366aa; font-weight: 500;   "&gt;ESLint 10.17&lt;/a&gt; – &lt;code&gt;eslint --fix&lt;/code&gt; no longer applies fixes for rules you've suppressed for a file in the suppressions file, plus several performance improvements.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;a href="https://javascriptweekly.com/link/194301/rss" style=" color: #3366aa; font-weight: 500;   "&gt;pnpm 13 Alpha&lt;/a&gt; – The &lt;a href="https://javascriptweekly.com/link/194302/rss" style=" color: #3366aa; font-weight: 500;   "&gt;global virtual store&lt;/a&gt; becomes the default and &lt;code&gt;pnpm&lt;/code&gt; is now a native executable that doesn't need Node.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;a href="https://javascriptweekly.com/link/194304/rss" style=" color: #3366aa; font-weight: 500;   "&gt;Rolldown 1.5&lt;/a&gt; – Claims 13–20% faster CLI builds over version 1.4.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;a href="https://javascriptweekly.com/link/194305/rss" style=" color: #3366aa; font-weight: 500;   "&gt;React Native 0.89&lt;/a&gt;, &lt;a href="https://javascriptweekly.com/link/194306/rss" style=" color: #3366aa; font-weight: 500;   "&gt;Jasmine 7.1&lt;/a&gt;, &lt;a href="https://javascriptweekly.com/link/194307/rss" style=" color: #3366aa; font-weight: 500;   "&gt;jsdom 31.3&lt;/a&gt;, &lt;a href="https://javascriptweekly.com/link/194308/rss" style=" color: #3366aa; font-weight: 500;   "&gt;eslint-plugin-unicorn 81&lt;/a&gt;&lt;/p&gt;
+&lt;/li&gt;
+&lt;/ul&gt;
+&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;
+&lt;table border=0 cellpadding=0 cellspacing=0 border=0 cellpadding=0 cellspacing=0&gt;&lt;tr&gt;&lt;td style="font-size: 15px; line-height: 1.48em; padding: 0;"&gt;&lt;p&gt;📖  Articles and Videos&lt;/p&gt;&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;
+
+&lt;table border=0 cellpadding=0 cellspacing=0 border=0 cellpadding=0 cellspacing=0&gt;&lt;tr&gt;&lt;td style="font-size: 15px; line-height: 1.48em; padding: 0px 15px;"&gt;
+  
+  &lt;p&gt;&lt;span style="font-weight: 600; font-size: 1.1em; color: #000;"&gt;&lt;a href="https://javascriptweekly.com/link/194309/rss" title="jnkr.tech" style=" color: #3366aa;    font-size: 1.05em;"&gt;Multiple Return Values, Without Boxing&lt;/a&gt;&lt;/span&gt; — Returning two values from a callback usually means allocating an object on every call. Joseph hands the callback two reusable functions to call with the values instead, which runs faster, along with a neat TypeScript trick to keep it safe.&lt;/p&gt;
+  &lt;p&gt;Joseph Junker &lt;/p&gt;
+&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;
+
+&lt;table border=0 cellpadding=0 cellspacing=0 border=0 cellpadding=0 cellspacing=0&gt;&lt;tr&gt;&lt;td style="font-size: 15px; line-height: 1.48em; padding: 0px 15px;"&gt;
+  
+  &lt;p&gt;&lt;span style="font-weight: 600; font-size: 1.1em; color: #000;"&gt;&lt;a href="https://javascriptweekly.com/link/194314/rss" title="blog.cloudflare.com" style=" color: #3366aa;    font-size: 1.05em;"&gt;Rewriting Cloudflare's Git Engine from Zig to TypeScript&lt;/a&gt;&lt;/span&gt; — Cloudflare used Zig compiled to WASM to stay within &lt;em&gt;Durable Objects&lt;/em&gt;' memory limit, but switching their Git engine to stream data end-to-end made it possible to use TypeScript as a single language across their stack.&lt;/p&gt;
+  &lt;p&gt;Kozlov, Piasecki, and Moradiya (Cloudflare) &lt;/p&gt;
+&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;
+
+&lt;table border=0 cellpadding=0 cellspacing=0 border=0 cellpadding=0 cellspacing=0&gt;&lt;tr&gt;&lt;td style="font-size: 15px; line-height: 1.48em; padding: 0px 15px;"&gt;
+  
+  &lt;p&gt;&lt;span style="font-weight: 600; font-size: 1.1em; color: #000;"&gt;&lt;a href="https://javascriptweekly.com/link/194312/rss" title="fandf.co" style=" color: #3366aa;    font-size: 1.05em;"&gt;Build Durable AI Agents &amp;amp; Workflows in TypeScript&lt;/a&gt;&lt;/span&gt; — Open-source and fault-tolerant. Tasks pick up right where they left off, even through failures, restarts, or deploys.&lt;/p&gt;
+  &lt;p&gt;Trigger.dev &lt;span style="text-transform: uppercase; margin-left: 4px; font-size: 0.9em;   color: #993 !important; padding: 1px 4px; "&gt;sponsor&lt;/span&gt;&lt;/p&gt;
+&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;
+
+&lt;table border=0 cellpadding=0 cellspacing=0 border=0 cellpadding=0 cellspacing=0&gt;&lt;tr&gt;&lt;td style="font-size: 15px; line-height: 1.48em; padding: 0px 15px;"&gt;
+  
+  &lt;p&gt;&lt;span style="font-weight: 600; font-size: 1.1em; color: #000;"&gt;&lt;a href="https://javascriptweekly.com/link/194310/rss" title="sarah.dev" style=" color: #3366aa;    font-size: 1.05em;"&gt;Recalculating How We Use WebAssembly&lt;/a&gt;&lt;/span&gt; — WebAssembly is complicated to work with, but Sarah argues it's time for a fresh look, as AI can absorb much of the friction and let us access its full potential. This reminds me of &lt;a href="https://javascriptweekly.com/link/194311/rss" style=" color: #3366aa;   "&gt;Paul Ford's recent bit&lt;/a&gt; on taking advantage of the full power of the Web platform.&lt;/p&gt;
+  &lt;p&gt;Sarah Drasner &lt;/p&gt;
+&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;
+
+&lt;table border=0 cellpadding=0 cellspacing=0 border=0 cellpadding=0 cellspacing=0&gt;&lt;tr&gt;&lt;td style="font-size: 15px; line-height: 1.48em; padding: 0px 15px;"&gt;
+  
+  &lt;p&gt;&lt;span style="font-weight: 600; font-size: 1.1em; color: #000;"&gt;&lt;a href="https://javascriptweekly.com/link/194313/rss" title="fin.ai" style=" color: #3366aa;    font-size: 1.05em;"&gt;Building a React App Inside a 2 Million Line Ember App&lt;/a&gt;&lt;/span&gt; — Rather than rebuild a huge, busy legacy Ember app using React, Intercom/Fin decided to use the existing app as a sort of 'frame' with newer React parts rendered inside it.&lt;/p&gt;
+  &lt;p&gt;Pat O'Callaghan (Intercom) &lt;/p&gt;
+&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;
+
+&lt;table border=0 cellpadding=0 cellspacing=0 border=0 cellpadding=0 cellspacing=0&gt;&lt;tr&gt;&lt;td style="font-size: 15px; line-height: 1.48em; padding: 0px 15px;"&gt;
+  
+  &lt;p&gt;&lt;span style="font-weight: 600; font-size: 1.1em; color: #000;"&gt;&lt;a href="https://javascriptweekly.com/link/194315/rss" title="glass.ramp.com" style=" color: #3366aa;    font-size: 1.05em;"&gt;How Ramp Made Its CI 3x Faster with Bun&lt;/a&gt;&lt;/span&gt; — A 6 minute build was slashed to 2 after replacing four separate tools (including Vitest) with Bun's rapidly growing array of built-in commands, plus some smart tweaks to how they do testing.&lt;/p&gt;
+  &lt;p&gt;Pontus Abrahamsson (Ramp) &lt;/p&gt;
+&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;
+&lt;table border=0 cellpadding=0 cellspacing=0 border=0 cellpadding=0 cellspacing=0&gt;&lt;tr&gt;&lt;td style="font-size: 15px; line-height: 1.48em; padding: 0px 15px;"&gt;
+&lt;p&gt;📄 &lt;a href="https://javascriptweekly.com/link/194316/rss" style=" color: #3366aa; font-weight: 500;   "&gt;Is Google Tag Manager Slowing Down Your Site?&lt;/a&gt; – It turns out even JavaScript that's not executed can cause GTM variable lookups and delay clicks. &lt;cite&gt;Michal Matuška&lt;/cite&gt;&lt;/p&gt;
+&lt;p&gt;📺 &lt;a href="https://javascriptweekly.com/link/194317/rss" style=" color: #3366aa; font-weight: 500;   "&gt;Why We Made TSDoc (and How)&lt;/a&gt; – A 19-minute talk on designing a doc comment standard for TypeScript, and why Markdown made it so hard. &lt;cite&gt;Pete Gonzalez&lt;/cite&gt;&lt;/p&gt;
+&lt;p&gt;📺 &lt;a href="https://javascriptweekly.com/link/194318/rss" style=" color: #3366aa; font-weight: 500;   "&gt;How I Made Immer 2x Faster&lt;/a&gt; – A 33-minute ZurichJS talk on profiling the popular &lt;a href="https://javascriptweekly.com/link/194319/rss" style=" color: #3366aa; font-weight: 500;   "&gt;immutable state library&lt;/a&gt;. &lt;cite&gt;Mark Erikson&lt;/cite&gt;&lt;/p&gt;
+&lt;p&gt;📄 &lt;a href="https://javascriptweekly.com/link/194320/rss" style=" color: #3366aa; font-weight: 500;   "&gt;Proofs for Free&lt;/a&gt; – Why can Elm rule out classes of bugs that JS/TS can't? Elm's creator explains. &lt;cite&gt;Evan Czaplicki&lt;/cite&gt;&lt;/p&gt;
+&lt;p&gt;📄 &lt;a href="https://javascriptweekly.com/link/194321/rss" style=" color: #3366aa; font-weight: 500;   "&gt;Why We Moved Kody from Remix 3 to TanStack Start&lt;/a&gt; &lt;cite&gt;Kent C. Dodds&lt;/cite&gt;&lt;/p&gt;
+&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;
+&lt;table border=0 cellpadding=0 cellspacing=0 border=0 cellpadding=0 cellspacing=0&gt;&lt;tr&gt;&lt;td style="font-size: 15px; line-height: 1.48em; padding: 0;"&gt;&lt;p&gt;🛠 Code &amp;amp; Tools&lt;/p&gt;&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;
+&lt;table border=0 cellpadding=0 cellspacing=0 border=0 cellpadding=0 cellspacing=0&gt;&lt;tr&gt;&lt;td style="font-size: 15px; line-height: 1.48em;"&gt;
+  &lt;a href="https://javascriptweekly.com/link/194322/rss" style=" color: #3366aa;"&gt;&lt;img src="https://res.cloudinary.com/cpress/image/upload/w_1280,e_sharpen:60,q_auto/twpy1sikq4oxo4gxvmhn.jpg" width="640" style="    line-height: 100%;      "&gt;&lt;/a&gt;
+&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;
+
+&lt;table border=0 cellpadding=0 cellspacing=0 border=0 cellpadding=0 cellspacing=0&gt;&lt;tr&gt;&lt;td style="font-size: 15px; line-height: 1.48em; padding: 0px 15px;"&gt;
+  
+  &lt;p&gt;&lt;span style="font-weight: 600; font-size: 1.1em; color: #000;"&gt;&lt;a href="https://javascriptweekly.com/link/194322/rss" title="fast-justify.aidenybai.com" style=" color: #3366aa;    font-size: 1.05em;"&gt;fast-justify: Justified Text Without Uneven Gaps&lt;/a&gt;&lt;/span&gt; — Browsers justify text one line at a time, which can leave unnecessary gaps, whereas fast-justify uses a TeX-style paragraph-based approach. See the screenshot above for how this can lead to a nicer outcome. &lt;a href="https://javascriptweekly.com/link/194323/rss" style=" color: #3366aa;   "&gt;GitHub repo&lt;/a&gt;.&lt;/p&gt;
+  &lt;p&gt;Aiden Bai &lt;/p&gt;
+&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;
+
+&lt;table border=0 cellpadding=0 cellspacing=0 border=0 cellpadding=0 cellspacing=0&gt;&lt;tr&gt;&lt;td style="font-size: 15px; line-height: 1.48em; padding: 0px 15px;"&gt;
+  
+  &lt;p&gt;&lt;span style="font-weight: 600; font-size: 1.1em; color: #000;"&gt;&lt;a href="https://javascriptweekly.com/link/194326/rss" title="tui-sdk.dev" style=" color: #3366aa;    font-size: 1.05em;"&gt;tui: Build Terminal Apps in TypeScript, Compile to Native&lt;/a&gt;&lt;/span&gt; — Vercel's latest experiment lets you write terminal UI apps in TypeScript, run them on Node in development, then uses &lt;a href="https://javascriptweekly.com/link/194327/rss" style=" color: #3366aa;   "&gt;scriptc&lt;/a&gt; to compile them to small native executables. &lt;a href="https://javascriptweekly.com/link/194328/rss" style=" color: #3366aa;   "&gt;The examples&lt;/a&gt; also run live in the browser, or you can try &lt;code&gt;npx tui&lt;/code&gt;.&lt;/p&gt;
+  &lt;p&gt;Vercel Labs &lt;/p&gt;
+&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;
+
+&lt;table border=0 cellpadding=0 cellspacing=0 border=0 cellpadding=0 cellspacing=0&gt;&lt;tr&gt;&lt;td style="font-size: 15px; line-height: 1.48em; padding: 0px 15px;"&gt;
+  
+  &lt;p&gt;&lt;span style="font-weight: 600; font-size: 1.1em; color: #000;"&gt;&lt;a href="https://javascriptweekly.com/link/194325/rss" title="clickhouse.com" style=" color: #3366aa;    font-size: 1.05em;"&gt;Up to 10x Faster Postgres for I/O-Heavy Workloads&lt;/a&gt;&lt;/span&gt; — Managed Postgres on local NVMe, natively integrated with ClickHouse for real-time analytics.&lt;/p&gt;
+  &lt;p&gt;ClickHouse Managed Postgres &lt;span style="text-transform: uppercase; margin-left: 4px; font-size: 0.9em;   color: #993 !important; padding: 1px 4px; "&gt;sponsor&lt;/span&gt;&lt;/p&gt;
+&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;
+
+&lt;table border=0 cellpadding=0 cellspacing=0 border=0 cellpadding=0 cellspacing=0&gt;&lt;tr&gt;&lt;td style="font-size: 15px; line-height: 1.48em; padding: 0px 15px;"&gt;
+  
+  &lt;p&gt;&lt;span style="font-weight: 600; font-size: 1.1em; color: #000;"&gt;&lt;a href="https://javascriptweekly.com/link/194324/rss" title="github.com" style=" color: #3366aa;    font-size: 1.05em;"&gt;tear: Find Race Conditions by Reordering What Your App Does&lt;/a&gt;&lt;/span&gt; — Describe the various actions a user can take in your app and &lt;code&gt;tear&lt;/code&gt; runs them in thousands of different combinations to see if things hold up. Failures are cut down to the shortest reproductions for further analysis.&lt;/p&gt;
+  &lt;p&gt;Anomaly &lt;/p&gt;
+&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;
+
+&lt;table border=0 cellpadding=0 cellspacing=0 border=0 cellpadding=0 cellspacing=0&gt;&lt;tr&gt;&lt;td style="font-size: 15px; line-height: 1.48em; padding: 0px 15px;"&gt;
+  
+  &lt;p&gt;&lt;span style="font-weight: 600; font-size: 1.1em; color: #000;"&gt;&lt;a href="https://javascriptweekly.com/link/194329/rss" title="github.com" style=" color: #3366aa;    font-size: 1.05em;"&gt;Playwright 1.66: The Web Testing and Automation Framework&lt;/a&gt;&lt;/span&gt; — You can now set retry counts by error message, so browser crashes (say) can result in extra tries. A new &lt;code&gt;locateOnlyVisible&lt;/code&gt; option tells locators to ignore hidden elements, and Chromium can now record videos to MP4 without FFmpeg.&lt;/p&gt;
+  &lt;p&gt;Microsoft &lt;/p&gt;
+&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;
+
+&lt;table border=0 cellpadding=0 cellspacing=0 border=0 cellpadding=0 cellspacing=0&gt;&lt;tr&gt;&lt;td style="font-size: 15px; line-height: 1.48em; padding: 0px 15px;"&gt;
+  
+  &lt;p&gt;&lt;span style="font-weight: 600; font-size: 1.1em; color: #000;"&gt;&lt;a href="https://javascriptweekly.com/link/194330/rss" title="github.com" style=" color: #3366aa;    font-size: 1.05em;"&gt;Ibex: A TypeScript VM from Expo Built to Pair with Rust&lt;/a&gt;&lt;/span&gt; — A new JIT-less engine where TypeScript and Rust can share data directly, so you can write the 'hot' parts in Rust and iterate on the rest in TypeScript.&lt;/p&gt;
+  &lt;p&gt;Expo &lt;/p&gt;
+&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;
+
+&lt;table border=0 cellpadding=0 cellspacing=0 border=0 cellpadding=0 cellspacing=0&gt;&lt;tr&gt;&lt;td style="font-size: 15px; line-height: 1.48em; padding: 0px 15px;"&gt;
+  
+  &lt;p&gt;&lt;span style="font-weight: 600; font-size: 1.1em; color: #000;"&gt;&lt;a href="https://javascriptweekly.com/link/194331/rss" title="jasy.dev" style=" color: #3366aa;    font-size: 1.05em;"&gt;jasy: Generate PDFs and E-Invoices in TypeScript&lt;/a&gt;&lt;/span&gt; — Describe a document and this handles the layout and pagination, including for electronic invoices that conform to the EN 16931 standard.&lt;/p&gt;
+  &lt;p&gt;jasy &lt;/p&gt;
+&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;
+&lt;table border=0 cellpadding=0 cellspacing=0 border=0 cellpadding=0 cellspacing=0&gt;&lt;tr&gt;&lt;td style="font-size: 15px; line-height: 1.48em; padding: 0px 15px;"&gt;
+&lt;ul&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;a href="https://javascriptweekly.com/link/194332/rss" style=" color: #3366aa; font-weight: 500;   "&gt;Highlight.js 11.13&lt;/a&gt; – The popular on-page syntax highlighter now supports more grammars and has tightened up security against ReDoS attacks.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;📊 &lt;a href="https://javascriptweekly.com/link/194333/rss" style=" color: #3366aa; font-weight: 500;   "&gt;Vue-ECharts 8.4&lt;/a&gt; – Vue.js component for Apache ECharts. Updates to large datasets are faster and use less memory. &lt;a href="https://javascriptweekly.com/link/194334/rss" style=" color: #3366aa; font-weight: 500;   "&gt;See it in action here&lt;/a&gt;.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;🔒 &lt;a href="https://javascriptweekly.com/link/194335/rss" style=" color: #3366aa; font-weight: 500;   "&gt;Hono 5.0.3&lt;/a&gt; and &lt;a href="https://javascriptweekly.com/link/194336/rss" style=" color: #3366aa; font-weight: 500;   "&gt;4.13.27&lt;/a&gt; – Both include fixes for security issues involving middleware and request validation.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;a href="https://javascriptweekly.com/link/194337/rss" style=" color: #3366aa; font-weight: 500;   "&gt;Node.js 27 Alpha 0.3&lt;/a&gt; – Text imports (&lt;code&gt;with { type: "text" }&lt;/code&gt;) no longer need a flag.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;📊 &lt;a href="https://javascriptweekly.com/link/194338/rss" style=" color: #3366aa; font-weight: 500;   "&gt;Frappe Gantt 1.4&lt;/a&gt; – Simple, interactive Gantt chart library.&lt;/p&gt;
+&lt;/li&gt;
+&lt;/ul&gt;
+&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;
+&lt;table border=0 cellpadding=0 cellspacing=0 border=0 cellpadding=0 cellspacing=0&gt;&lt;tr&gt;&lt;td style="font-size: 15px; line-height: 1.48em; padding: 0px;"&gt;
+&lt;table border=0 cellpadding=0 cellspacing=0 border=0 cellpadding=0 cellspacing=0&gt;&lt;tr&gt;&lt;td style=" font-size: 15px; line-height: 1.48em;"&gt;&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;
+
+&lt;table border=0 cellpadding=0 cellspacing=0 border=0 cellpadding=0 cellspacing=0&gt;&lt;tr&gt;&lt;td style="font-size: 15px; line-height: 1.48em; padding: 0px 15px;"&gt;
+	&lt;p&gt;📰 Classifieds&lt;/p&gt;
+  &lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;
+&lt;table border=0 cellpadding=0 cellspacing=0 border=0 cellpadding=0 cellspacing=0&gt;&lt;tr&gt;&lt;td style="font-size: 15px; line-height: 1.48em; padding: 0px 15px;"&gt;
+&lt;p&gt;Add FlexGrid, Wijmo's fast and flexible &lt;a href="https://javascriptweekly.com/link/194339/rss" style=" color: #3366aa; font-weight: 500;   "&gt;JavaScript datagrid&lt;/a&gt;, plus more to your Angular, React, and Vue apps for less with &lt;a href="https://javascriptweekly.com/link/194339/rss" style=" color: #3366aa; font-weight: 500;   "&gt;DEVcember savings&lt;/a&gt;.&lt;/p&gt;
+ 
+&lt;p&gt;🛍️ Shopify's Cloudsurf agent opens pages so Sidekick can act for merchants and shoppers. Block it and those tools break. &lt;a href="https://javascriptweekly.com/link/194340/rss" style=" color: #3366aa; font-weight: 500;   "&gt;See how Fingerprint verifies it&lt;/a&gt;.&lt;/p&gt;
+ 
+&lt;p&gt;Your whole stack in one place: The Next.js frontend, the Python service and the Go API. &lt;a href="https://javascriptweekly.com/link/194341/rss" style=" color: #3366aa; font-weight: 500;   "&gt;Try Laravel Cloud: $75 with &lt;code&gt;COOPERPRESS75&lt;/code&gt;&lt;/a&gt;.&lt;/p&gt;
+&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;
+&lt;table border=0 cellpadding=0 cellspacing=0 border=0 cellpadding=0 cellspacing=0&gt;&lt;tr&gt;&lt;td style=" font-size: 15px; line-height: 1.48em;"&gt;&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;
+&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;
+&lt;table border=0 cellpadding=0 cellspacing=0 border=0 cellpadding=0 cellspacing=0&gt;&lt;tr&gt;&lt;td style="font-size: 15px; line-height: 1.48em; padding: 0;"&gt;&lt;p&gt;📢  Elsewhere in the ecosystem&lt;/p&gt;&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;
+&lt;table border=0 cellpadding=0 cellspacing=0 border=0 cellpadding=0 cellspacing=0&gt;&lt;tr&gt;&lt;td style="font-size: 15px; line-height: 1.48em; padding: 0px 15px;"&gt;
+&lt;ul&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;a href="https://javascriptweekly.com/link/194342/rss" style=" color: #3366aa; font-weight: 500;   "&gt;Cloudflare's &lt;code&gt;cf&lt;/code&gt; CLI tool has reached 1.0&lt;/a&gt; and is now the recommended way to work with their APIs from the terminal. I've been using &lt;code&gt;cf&lt;/code&gt; for a while and it's a fantastic way to let agents maintain projects on Cloudflare.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;a href="https://javascriptweekly.com/link/194343/rss" style=" color: #3366aa; font-weight: 500;   "&gt;Chrome's &lt;em&gt;CSS Wrapped 2026&lt;/em&gt;&lt;/a&gt; digs into over 30 CSS features that arrived in 2026, along with code snippets and demos. A handy way to catch up!&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;npm plans to &lt;a href="https://javascriptweekly.com/link/194344/rss" style=" color: #3366aa; font-weight: 500;   "&gt;end the direct publishing of packages with tokens that bypass 2FA&lt;/a&gt; on February 28, 2027. If your CI workflow relies on such a token, you'll need a &lt;a href="https://javascriptweekly.com/link/194345/rss" style=" color: #3366aa; font-weight: 500;   "&gt;trusted publishing&lt;/a&gt; or &lt;a href="https://javascriptweekly.com/link/194346/rss" style=" color: #3366aa; font-weight: 500;   "&gt;staged publishing&lt;/a&gt; workflow set up by then.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;Andrew Healey &lt;a href="https://javascriptweekly.com/link/194347/rss" style=" color: #3366aa; font-weight: 500;   "&gt;explains how he created ('evolved') a coding font&lt;/a&gt; to suit his astigmatism by simulating the blur he sees when not wearing glasses. It's &lt;a href="https://javascriptweekly.com/link/194348/rss" style=" color: #3366aa; font-weight: 500;   "&gt;available to download here&lt;/a&gt;.&lt;/p&gt;
+&lt;/li&gt;
+&lt;/ul&gt;
+&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;
+&lt;table border=0 cellpadding=0 cellspacing=0 border=0 cellpadding=0 cellspacing=0&gt;&lt;tr&gt;&lt;td style=" font-size: 15px; line-height: 1.48em;"&gt;&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;
+&lt;/div&gt;
+  &lt;/td&gt;&lt;/tr&gt;
+&lt;/table&gt;
+
+
+
+
+&lt;img src="https://javascriptweekly.com/open/815/rss" width="1" height="1" /&gt;</description>
+      <pubDate>Tue, 15 Dec 2026 00:00:00 +0000</pubDate>
+      <guid>https://javascriptweekly.com/issues/815</guid>
+    </item></channel></rss>

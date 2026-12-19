@@ -1,0 +1,35 @@
+{
+ "apiVersion": "1",
+ "jobs": [
+  {
+   "id": "ed5d50eb-e41a-48e4-bea0-3686176f0461",
+   "title": "Public Sector Partnerships Lead - France",
+   "jobUrl": "https://jobs.ashbyhq.com/ElevenLabs/ed5d50eb-e41a-48e4-bea0-3686176f0461",
+   "publishedAt": "2026-08-12T17:02:20.549+00:00",
+   "location": "France",
+   "team": "Public Sector Partnerships",
+   "department": "Legal",
+   "isListed": true
+  },
+  {
+   "id": "c7d59014-b918-4c15-ae33-79f5c9f2cf9f",
+   "title": "Full-Stack Engineer (Backend Leaning)",
+   "jobUrl": "https://jobs.ashbyhq.com/ElevenLabs/c7d59014-b918-4c15-ae33-79f5c9f2cf9f",
+   "publishedAt": "2026-10-07T19:11:45.370+00:00",
+   "location": "United Kingdom",
+   "team": "Agents",
+   "department": "Engineering & Product",
+   "isListed": true
+  },
+  {
+   "id": "6c4c57c1-ec72-42ba-af3a-eb7aebbde2e6",
+   "title": "Forward Deployed Engineer - Software Engineer - USA",
+   "jobUrl": "https://jobs.ashbyhq.com/ElevenLabs/6c4c57c1-ec72-42ba-af3a-eb7aebbde2e6",
+   "publishedAt": "2026-10-14T01:20:28.144+00:00",
+   "location": "San Francisco",
+   "team": "Enterprise - Field Engineering",
+   "department": "Engineering & Product",
+   "isListed": true
+  }
+ ]
+}

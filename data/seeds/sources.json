@@ -1,0 +1,88 @@
+{
+  "verifiedAt": "2026-12-19",
+  "notes": "One row per data source (sources table). enabled=false is the one-switch takedown: the pipeline stops reading the source and the publisher drops its rows from every public snapshot. tosStatus: allowed | ambiguous | rss_only | prohibited. Robots.txt is honoured for every host regardless of this table.",
+  "sources": [
+    {
+      "key": "podcast_rss",
+      "name": "Podcast RSS feeds",
+      "tosUrl": null,
+      "tosStatus": "allowed",
+      "enabled": true,
+      "retentionDays": null,
+      "notes": "Show notes from publisher RSS feeds (published for syndication). Discovery: Apple's public marketing-tools charts (rss.marketingtools.apple.com, no robots rules) + iTunes Lookup at the root path (allowed by itunes.apple.com/robots.txt; /search*, /*/rss/* and /*/lookup? are disallowed and never used). Feed hosts' robots.txt honoured per host."
+    },
+    {
+      "key": "newsletter_rss",
+      "name": "Newsletter and blog RSS feeds",
+      "tosUrl": "https://substack.com/tos",
+      "tosStatus": "rss_only",
+      "enabled": true,
+      "retentionDays": null,
+      "notes": "Public RSS/Atom feeds only. Substack's terms forbid crawling or scraping pages, so Substack publications are read through their RSS feed and nothing else (checked 2026-12-19). Facts + links back only; no full text stored."
+    },
+    {
+      "key": "program_page",
+      "name": "Brand creator / affiliate program pages",
+      "tosUrl": null,
+      "tosStatus": "allowed",
+      "enabled": true,
+      "retentionDays": null,
+      "notes": "Brands' own public program pages, fetched at most daily, robots.txt honoured. Terms are taken only from the page itself (fieldSources records URL + date). Never fetched: partnerstack.com (PartnerStack code of conduct 4(b)), impact.com (Impact is identified by link fingerprint only), linkedin.com."
+    },
+    {
+      "key": "dub",
+      "name": "Dub Partner Marketplace",
+      "tosUrl": "https://dub.co/legal/terms",
+      "tosStatus": "ambiguous",
+      "enabled": false,
+      "retentionDays": null,
+      "notes": "dub.co/robots.txt allows /marketplace (disallows /_next/, /draft/, /md/) and Dub publishes Markdown twins of marketplace pages (all.md, <slug>.md). However the Dub Terms (checked 2026-12-19) list 'reverse engineering, scraping, crawling, or otherwise attempting to extract data' of the Services among prohibited uses. Off until Dub confirms public marketplace pages may be read (or provides a feed); the stage is implemented and turns on with enabled=true."
+    },
+    {
+      "key": "content_rewards",
+      "name": "Content Rewards pay-per-view campaigns",
+      "tosUrl": "https://contentrewards.com/terms",
+      "tosStatus": "allowed",
+      "enabled": true,
+      "retentionDays": null,
+      "notes": "Public campaign pages listed in https://contentrewards.com/sitemap-campaigns.xml; robots.txt allows /c/ (disallows /api/). The terms (checked 2026-12-19) contain no crawling prohibition. At most 60 campaign pages per hourly run, 1 request/second."
+    },
+    {
+      "key": "ats",
+      "name": "Public job-board APIs (Greenhouse, Lever, Ashby)",
+      "tosUrl": "https://developers.greenhouse.io/job-board.html",
+      "tosStatus": "allowed",
+      "enabled": true,
+      "retentionDays": null,
+      "notes": "Documented public job-board endpoints: boards-api.greenhouse.io (robots disallows only /embed/), api.lever.co postings API (Crawl-delay 1), api.ashbyhq.com posting-api (robots.txt answers 401, treated as no rules). Only job titles + URLs of creator / influencer / partnerships roles are kept. LinkedIn is never touched."
+    },
+    {
+      "key": "youtube_api",
+      "name": "YouTube Data API v3 + WebSub",
+      "tosUrl": "https://developers.google.com/youtube/terms/api-services-terms-of-service",
+      "tosStatus": "allowed",
+      "enabled": true,
+      "retentionDays": 30,
+      "notes": "Inactive until YOUTUBE_API_KEY is set. Official API only (videos.list, channels.list, WebSub push); API data refreshed or deleted within 30 days; kept out of public snapshots and cross-channel counts until YT_DERIVED_PUBLIC=1 (derived-metrics approval). Never YouTube pages, RSS or captions; no SponsorBlock, TikHub or YouNiverse."
+    },
+    {
+      "key": "user_report",
+      "name": "Member reports",
+      "tosUrl": null,
+      "tosStatus": "allowed",
+      "enabled": true,
+      "retentionDays": null,
+      "notes": "Sponsorships or programs reported by signed-in members; reviewed before they become public."
+    },
+    {
+      "key": "curated",
+      "name": "PatronWire curation",
+      "tosUrl": null,
+      "tosStatus": "allowed",
+      "enabled": true,
+      "retentionDays": null,
+      "notes": "Seed brands and program pages checked by hand (data/seeds/*.json, each with its verification date)."
+    }
+  ],
+  "sample": true
+}

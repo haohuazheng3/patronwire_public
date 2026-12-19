@@ -1,0 +1,53 @@
+{
+  "name": "patronwire",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "node scripts/migrate.mjs && next build",
+    "start": "next start",
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "node scripts/migrate.mjs",
+    "seed": "tsx scripts/seed.ts",
+    "seed:check": "tsx scripts/seed.ts --dry-run",
+    "ingest:dry": "tsx scripts/ingest-dry.ts"
+  },
+  "dependencies": {
+    "@clerk/nextjs": "^7.15.3",
+    "@neondatabase/serverless": "^1.2.0",
+    "@vercel/functions": "^3.10.5",
+    "aws4fetch": "^1.0.20",
+    "drizzle-orm": "^0.45.4",
+    "fast-xml-parser": "^5.3.0",
+    "next": "16.5.3",
+    "pg": "^8.23.1",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "resend": "^6.35.0",
+    "stripe": "^23.4.0",
+    "tldts": "^7.6.9",
+    "web-push": "^3.6.7",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/turbopack": "^4",
+    "@types/node": "^24.19.2",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@types/web-push": "^3.6.4",
+    "drizzle-kit": "^0.31.11",
+    "eslint": "^9",
+    "eslint-config-next": "16.5.3",
+    "tailwindcss": "^4",
+    "tsx": "^4.23.15",
+    "typescript": "^5",
+    "vitest": "^5.0.5"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

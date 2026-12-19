@@ -1,0 +1,147 @@
+{
+  "sample": true,
+  "verifiedAt": "2026-12-19",
+  "notes": "Sample seeds for the public repository: a small, consistent subset of the private seed files so the app builds, tests and runs. The full lists stay private.",
+  "brands": [
+    {
+      "name": "ElevenLabs",
+      "domain": "elevenlabs.io",
+      "website": "https://elevenlabs.io/",
+      "categories": [
+        "ai-tools",
+        "creator-tools"
+      ],
+      "aliases": [],
+      "parent": null,
+      "verified": {
+        "at": "2026-12-19",
+        "url": "https://elevenlabs.io/",
+        "status": 200,
+        "finalUrl": "https://elevenlabs.io/"
+      },
+      "observed": {
+        "feeds": 2,
+        "sample": [
+          "Tech World With Milan Newsletter",
+          "Accidental Tech Podcast"
+        ]
+      }
+    },
+    {
+      "name": "Framer",
+      "domain": "framer.com",
+      "website": "https://www.framer.com/",
+      "categories": [
+        "creator-tools",
+        "software-saas"
+      ],
+      "aliases": [
+        {
+          "kind": "shortlink",
+          "value": "framer.link"
+        }
+      ],
+      "parent": null,
+      "verified": {
+        "at": "2026-12-19",
+        "url": "https://framer.com/",
+        "status": 200,
+        "finalUrl": "https://www.framer.com/"
+      },
+      "observed": {
+        "feeds": 3,
+        "sample": [
+          "MKT1 Newsletter with Emily Kramer",
+          "The Changelog: Software Development, Open Source",
+          "Lenny's Podcast: Product | Career | Growth"
+        ]
+      }
+    },
+    {
+      "name": "HeyGen",
+      "domain": "heygen.com",
+      "website": "https://heygen.com/",
+      "categories": [
+        "ai-tools",
+        "creator-tools"
+      ],
+      "aliases": [],
+      "parent": null,
+      "verified": {
+        "at": "2026-12-19",
+        "url": "https://www.heygen.com/geniverse/affiliate-program",
+        "status": 200,
+        "finalUrl": "https://www.heygen.com/geniverse/affiliate-program",
+        "note": "Verified via the brand's own program page."
+      },
+      "observed": {
+        "feeds": 0,
+        "sample": []
+      }
+    },
+    {
+      "name": "Riverside",
+      "domain": "riverside.com",
+      "website": "https://riverside.com/",
+      "categories": [
+        "creator-tools"
+      ],
+      "aliases": [
+        {
+          "kind": "domain",
+          "value": "riverside.fm"
+        },
+        {
+          "kind": "name",
+          "value": "Riverside.fm"
+        }
+      ],
+      "parent": null,
+      "verified": {
+        "at": "2026-12-19",
+        "url": "https://riverside.com/affiliate-program",
+        "status": 200,
+        "finalUrl": "https://riverside.com/affiliate-program",
+        "note": "Verified via the brand's own program page."
+      },
+      "observed": {
+        "feeds": 0,
+        "sample": []
+      }
+    },
+    {
+      "name": "WorkOS",
+      "domain": "workos.com",
+      "website": "https://workos.com/",
+      "categories": [
+        "developer-tools",
+        "software-saas"
+      ],
+      "aliases": [
+        {
+          "kind": "domain",
+          "value": "authkit.com"
+        },
+        {
+          "kind": "name",
+          "value": "AuthKit"
+        }
+      ],
+      "parent": null,
+      "verified": {
+        "at": "2026-12-19",
+        "url": "https://workos.com/",
+        "status": 200,
+        "finalUrl": "https://workos.com/"
+      },
+      "observed": {
+        "feeds": 10,
+        "sample": [
+          "Lenny's Newsletter",
+          "Dwarkesh Podcast",
+          "Big Technology"
+        ]
+      }
+    }
+  ]
+}

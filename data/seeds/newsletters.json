@@ -1,0 +1,39 @@
+{
+  "sample": true,
+  "verifiedAt": "2026-12-19",
+  "notes": "Sample seeds for the public repository: a small, consistent subset of the private seed files so the app builds, tests and runs. The full lists stay private.",
+  "newsletters": [
+    {
+      "title": "Data Engineering Weekly",
+      "feedUrl": "https://www.dataengineeringweekly.com/feed",
+      "url": "https://www.dataengineeringweekly.com/",
+      "platform": "newsletter",
+      "categories": [
+        "developer-tools",
+        "software-saas"
+      ],
+      "checked": "HTTP 200, 20 items; sponsor phrases 1, paid-utm links 75"
+    },
+    {
+      "title": "MKT1 Newsletter",
+      "feedUrl": "https://newsletter.mkt1.co/feed",
+      "url": "https://newsletter.mkt1.co/",
+      "platform": "newsletter",
+      "categories": [
+        "business-services",
+        "software-saas"
+      ],
+      "checked": "HTTP 200, 20 items; sponsor phrases 24, paid-utm links 39"
+    },
+    {
+      "title": "Refactoring",
+      "feedUrl": "https://refactoring.fm/feed",
+      "url": "https://refactoring.fm/",
+      "platform": "newsletter",
+      "categories": [
+        "developer-tools"
+      ],
+      "checked": "HTTP 200, 20 items; sponsor phrases 22, paid-utm links 17"
+    }
+  ]
+}

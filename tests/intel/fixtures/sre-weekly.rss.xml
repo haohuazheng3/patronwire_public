@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"
+	xmlns:content="http://purl.org/rss/1.0/modules/content/"
+	xmlns:wfw="http://wellformedweb.org/CommentAPI/"
+	xmlns:dc="http://purl.org/dc/elements/1.1/"
+	xmlns:atom="http://www.w3.org/2005/Atom"
+	xmlns:sy="http://purl.org/rss/1.0/modules/syndication/"
+	xmlns:slash="http://purl.org/rss/1.0/modules/slash/"
+	>
+
+<channel>
+	<title>SRE WEEKLY</title>
+	<atom:link href="https://sreweekly.com/feed/" rel="self" type="application/rss+xml" />
+	<link>https://sreweekly.com</link>
+	<description>scalability, availability, incident response, automation</description>
+	<lastBuildDate>Mon, 14 Dec 2026 04:11:53 +0000</lastBuildDate>
+	<language>en-US</language>
+	<sy:updatePeriod>
+	hourly	</sy:updatePeriod>
+	<sy:updateFrequency>
+	1	</sy:updateFrequency>
+	<generator>https://wordpress.org/?v=7.1.5</generator>
+
+<image>
+	<url>https://sreweekly.com/wp-content/uploads/2015/12/cropped-sreweekly-logo-axes-32x32.png</url>
+	<title>SRE WEEKLY</title>
+	<link>https://sreweekly.com</link>
+	<width>32</width>
+	<height>32</height>
+</image> 
+	<item>
+		<title>SRE Weekly Issue #547</title>
+		<link>https://sreweekly.com/sre-weekly-issue-547/</link>
+		
+		<dc:creator><![CDATA[lex]]></dc:creator>
+		<pubDate>Mon, 14 Dec 2026 04:11:52 +0000</pubDate>
+				<category><![CDATA[General]]></category>
+		<guid isPermaLink="false">https://sreweekly.com/?p=1861</guid>
+
+					<description><![CDATA[View on sreweekly.com A message from our sponsor, incident.io: Breach or bad deploy? AI-generated code is blurring reliability and security. Join security and engineering leaders from incident.io on Dec 16th as they discuss this convergeance, along with how teams should run incidents before knowing what broke. Register Now → Incident Report: Ingestion Outage Wow, that [&#8230;]]]></description>
+										<content:encoded><![CDATA[<p><a class="email_only" href="https://sreweekly.com/sre-weekly-issue-547/">View on sreweekly.com</a></p>
+
+<div class="sreweekly-sponsor-message" style="border: 1px solid #b0b0b0;margin-top: 2rem;margin-bottom: 2rem;margin-left: auto;margin-right: auto;padding-left: 1rem;padding-right: 1rem;width: 80%;align: center;">
+<h2 style="text-align: center;font-size: 80%;color: #909090;">A message from our sponsor, <a href="https://sreweekly.com/link/547">incident.io</a>:</h2>
+<p>Breach or bad deploy?</p>
+<p>AI-generated code is blurring reliability and security. Join security and engineering leaders from <a href="http://incident.io/"><u>incident.io</u></a> on Dec 16th as they discuss this convergeance, along with how teams should run incidents before knowing what broke.</p>
+<p><a href="https://sreweekly.com/link/547">Register Now →</a></p>
+</div>
+
+
+<div class="wp-block-group"><div class="wp-block-group__inner-container is-layout-flow wp-block-group-is-layout-flow">
+<div class="sreweekly-entry">
+<div class="sreweekly-title"><a href="https://www.honeycomb.io/blog/incident-report-ingestion-outage" target="_blank">Incident Report: Ingestion Outage</a></div>
+<div class="sreweekly-description">
+<p>Wow, that is one heck of an incident report.  You know it&#8217;s good when it has a heading like this:</p>
+<blockquote>
+<p>The surprising ironies of optimization</p>
+</blockquote>
+<p>&nbsp;&nbsp;<small>Fred Hebert, Morgan Schryver, and Liz Fong-Jones</small></p>
+</div>
+</div>
+
+
+
+<div class="sreweekly-entry">
+<div class="sreweekly-title"><a href="https://aphyr.com/posts/431-cumulative-measurement-error" target="_blank">Cumulative Measurement Error</a></div>
+<div class="sreweekly-description">
+<p>A good reminder of engineering principles: errors magnify when combined in series.  The diagrams in this one are excellent.</p>
+<p>&nbsp;&nbsp;<small>Kyle Kingsbury</small></p>
+</div>
+</div>
+
+
+
+<div class="sreweekly-entry">
+<div class="sreweekly-title"><a href="https://launchdarkly.com/blog/if-ai-writes-the-code-where-do-juniors-learn/" target="_blank">If AI writes the code, where do juniors learn?</a></div>
+<div class="sreweekly-description">
+<p>This one asks some important questions, especially toward the start.  A similar line of thought could apply to learning to debug production incidents as well.</p>
+<p>&nbsp;&nbsp;<small>Carmen Romero &mdash; LaunchDarkly</small></p>
+</div>
+</div>
+
+
+
+<div class="sreweekly-entry">
+<div class="sreweekly-title"><a href="https://blog.github.com/news-insights/company-news/github-availability-report-november-2026/" target="_blank">GitHub availability report: November 2026</a></div>
+<div class="sreweekly-description">
+<p>This one covers five incidents, a few of which were especially intriguing.</p>
+<p>&nbsp;&nbsp;<small>Jakub Oleksy &mdash; GitHub</small></p>
+</div>
+</div>
+
+
+
+<div class="sreweekly-entry">
+<div class="sreweekly-title"><a href="https://dzone.com/articles/eks-udp-connection-draining" target="_blank">Graceful Shutdown Drained Every TCP Flow and No UDP Flow at All</a></div>
+<div class="sreweekly-description">
+<blockquote>
+<p>Learn how Amazon EKS and AWS Network Load Balancers handle TCP and UDP connection draining, pod termination, and endpoint readiness.</p>
+</blockquote>
+<p>With experimental results!</p>
+<p>&nbsp;&nbsp;<small> Jay Suresh Nirmal &mdash; DZone</small></p>
+</div>
+</div>
+
+
+
+<div class="sreweekly-entry">
+<div class="sreweekly-title"><a href="https://dzone.com/articles/sre-lessons-live-shows" target="_blank">&#8220;The Show Must Go On&#8221; Is an SRE Problem</a></div>
+<div class="sreweekly-description">
+<blockquote>
+<p>A software engineer turned show designer shares what show engineering can borrow from site reliability and vice versa, drawing on live-show experiences.</p>
+</blockquote>
+<p>I love when folks apply SRE principles to other fields.</p>
+<p>&nbsp;&nbsp;<small> Maximiliano Morel &mdash; DZone</small></p>
+</div>
+</div>
+
+
+
+<div class="sreweekly-entry">
+<div class="sreweekly-title"><a href="https://greatcircle.com/blog/2026/12/08/on-call-protects-the-off-call/" target="_blank">On-call protects the off-call: why your team needs an explicit rotation</a></div>
+<div class="sreweekly-description">
+<blockquote>
+<p>An on-call rotation is supposed to do two things: ensure that there’s someone on the hook to respond, and let everyone else relax in the knowledge that it’s not their problem at the moment.</p>
+</blockquote>
+<p>I wrote an on-call policy recently, and I added a rule: &#8220;we don&#8217;t pitch in when not asked&#8221;.  It goes with the second rule: &#8220;we ask for help when we need it&#8221;.  When I&#8217;m not on call, it&#8217;s my <em>job</em> to take it easy so that I can perform well when my next turn comes (and give others their chance to relax).</p>
+<p>&nbsp;&nbsp;<small>Brent Chapman</small></p>
+</div>
+</div>
+
+
+
+<div class="sreweekly-entry">
+<div class="sreweekly-title"><a href="http://brooker.co.za/blog/2026/12/08/incorrectness.html" target="_blank" rel="noopener">Correct Software II: What Went Wrong</a></div>
+<div class="sreweekly-description">
+<p>I debated internally and ultimately chose not to include part 1 of this series, because I didn&#8217;t feel great about this quote:</p>
+<blockquote>
+<p>This code is likely to have the lowest bug density of any code I’ve written in 30 years of writing software for money. And that’s despite me not having read or reviewed a single line of the implementation.</p>
+</blockquote>
+<p>This second article is an interesting counterpoint. It&#8217;s <em>not</em> a 100% &#8220;gotcha&#8221; on the first article, but it certainly adds context.</p>
+<p>  <small>Marc Brooker</small></p>
+</div>
+</div>
+</div></div>
+]]></content:encoded>
+					
+		
+		
+			</item></channel></rss>

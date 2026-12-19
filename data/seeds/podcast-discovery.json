@@ -1,0 +1,41 @@
+{
+  "sample": true,
+  "verifiedAt": "2026-12-19",
+  "notes": "Sample seeds for the public repository: a small, consistent subset of the private seed files so the app builds, tests and runs. The full lists stay private.",
+  "charts": {
+    "countries": [
+      "us",
+      "gb",
+      "ca",
+      "au"
+    ],
+    "url": "https://rss.marketingtools.apple.com/api/v2/{country}/podcasts/top/100/podcasts.json"
+  },
+  "searchTerms": [
+    "ai",
+    "startups",
+    "software engineering"
+  ],
+  "feeds": [
+    {
+      "title": "Lex Fridman Podcast",
+      "feedUrl": "https://lexfridman.com/feed/podcast/",
+      "appleId": "1434243584",
+      "url": "https://lexfridman.com/podcast",
+      "categories": [
+        "consumer-tech",
+        "education-learning"
+      ],
+      "checked": "200, 506 items, SPONSORS block per episode"
+    },
+    {
+      "title": "Huberman Lab",
+      "feedUrl": "https://feeds.megaphone.fm/hubermanlab",
+      "url": "https://www.hubermanlab.com",
+      "categories": [
+        "health-wellness"
+      ],
+      "checked": "200, 468 items, 'Thank you to our sponsors' + chapter markers; megaphone DAI"
+    }
+  ]
+}

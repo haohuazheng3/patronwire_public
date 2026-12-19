@@ -1,0 +1,69 @@
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+# Everything is tracked (code, docs, research, operating ledgers) except real credentials and
+# artifacts that can be rebuilt from source.
+
+# dependencies
+/node_modules
+infra/workers/node_modules/
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# testing
+/coverage
+
+# next.js
+/.next/
+/out/
+
+# production
+/build
+
+# cloudflare workers (local wrangler state)
+.wrangler/
+
+# public mirror build output (scripts/publish-public.mjs, GitHub Actions)
+public-out/
+public-repo/
+
+# misc
+.DS_Store
+*.pem
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# env files: never committed (production values live in Vercel; local ones in .env.local)
+.env*
+!.env.example
+
+# vercel
+.vercel
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+
+# runtime locks, stamps and logs (root-level only: src/app/admin/(panel)/logs is a route)
+.flow/
+/logs/
+*.log
+.runner.lock
+.stamp-*
+
+
+# worker deps
+infra/workers/mail/node_modules/
+.claude/
+
+# local object store fallback (lib/readmodel/store.ts) and scratch data
+/.data/
+# lock files are not committed (project rule); versions are pinned in package.json where it matters
+package-lock.json

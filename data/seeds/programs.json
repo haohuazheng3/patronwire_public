@@ -1,0 +1,238 @@
+{
+  "sample": true,
+  "verifiedAt": "2026-12-19",
+  "notes": "Sample seeds for the public repository: a small, consistent subset of the private seed files so the app builds, tests and runs. The full lists stay private.",
+  "programs": [
+    {
+      "brandDomain": "riverside.com",
+      "title": "Riverside Affiliate Program",
+      "slug": "riverside-affiliate-program",
+      "url": "https://riverside.com/affiliate-program",
+      "kind": "affiliate",
+      "platformHost": "impact",
+      "payModel": "rev_share",
+      "payMin": null,
+      "payMax": null,
+      "commissionPct": 20,
+      "commissionMonths": null,
+      "cookieDays": null,
+      "cpmUsd": null,
+      "cpaUsd": null,
+      "capPerPostUsd": null,
+      "minAudience": null,
+      "status": "open",
+      "applyUrl": "https://app.impact.com/campaign-campaign-info-v2/Riverside.brand",
+      "platforms": [
+        "youtube",
+        "tiktok",
+        "instagram",
+        "podcast"
+      ],
+      "categories": [
+        "creator-tools"
+      ],
+      "contactEmail": null,
+      "reviewState": "auto",
+      "confidence": 85,
+      "contentHash": "0cbcfb0032e75c253dbe9748dee1498980059a3f",
+      "fieldSources": {
+        "payModel": {
+          "url": "https://riverside.com/affiliate-program",
+          "at": "2026-12-19"
+        },
+        "commissionPct": {
+          "url": "https://riverside.com/affiliate-program",
+          "at": "2026-12-19"
+        },
+        "status": {
+          "url": "https://riverside.com/affiliate-program",
+          "at": "2026-12-19"
+        },
+        "applyUrl": {
+          "url": "https://riverside.com/affiliate-program",
+          "at": "2026-12-19"
+        }
+      },
+      "evidence": {
+        "commissionPct": "Riverside’s Affiliate Program lets you earn up to 20% commission for every customer you refer (up to $85+ per sale). No fees, no drama, just smart ways to monetize",
+        "applyUrl": "Start earning in just 3 minutes ->",
+        "status": "Start earning in just 3 minutes ->"
+      },
+      "verified": {
+        "at": "2026-12-19",
+        "requestedUrl": "https://riverside.com/affiliate-program",
+        "status": 200,
+        "finalUrl": "https://riverside.com/affiliate-program"
+      }
+    },
+    {
+      "brandDomain": "framer.com",
+      "title": "Framer Creators",
+      "slug": "framer-creators",
+      "url": "https://www.framer.com/creators",
+      "kind": "affiliate",
+      "platformHost": "in_house",
+      "payModel": "rev_share",
+      "payMin": null,
+      "payMax": null,
+      "commissionPct": 50,
+      "commissionMonths": null,
+      "cookieDays": null,
+      "cpmUsd": null,
+      "cpaUsd": null,
+      "capPerPostUsd": null,
+      "minAudience": null,
+      "status": "unknown",
+      "applyUrl": null,
+      "platforms": [],
+      "categories": [
+        "creator-tools",
+        "software-saas"
+      ],
+      "contactEmail": null,
+      "reviewState": "auto",
+      "confidence": 75,
+      "contentHash": "beeadb41b081c36d561db618c52fce6bfc87a28c",
+      "fieldSources": {
+        "payModel": {
+          "url": "https://www.framer.com/creators",
+          "at": "2026-12-19"
+        },
+        "commissionPct": {
+          "url": "https://www.framer.com/creators",
+          "at": "2026-12-19"
+        }
+      },
+      "evidence": {
+        "commissionPct": "Refer users and get up to 50% commission"
+      },
+      "verified": {
+        "at": "2026-12-19",
+        "requestedUrl": "https://www.framer.com/creators",
+        "status": 200,
+        "finalUrl": "https://www.framer.com/creators"
+      }
+    },
+    {
+      "brandDomain": "elevenlabs.io",
+      "title": "ElevenLabs Affiliate Program",
+      "slug": "elevenlabs-affiliate-program",
+      "url": "https://elevenlabs.io/affiliates",
+      "kind": "affiliate",
+      "platformHost": "in_house",
+      "payModel": "rev_share",
+      "payMin": null,
+      "payMax": null,
+      "commissionPct": 22,
+      "commissionMonths": null,
+      "cookieDays": null,
+      "cpmUsd": null,
+      "cpaUsd": null,
+      "capPerPostUsd": null,
+      "minAudience": null,
+      "status": "unknown",
+      "applyUrl": null,
+      "platforms": [
+        "youtube",
+        "blog"
+      ],
+      "categories": [
+        "ai-tools",
+        "creator-tools"
+      ],
+      "contactEmail": null,
+      "reviewState": "auto",
+      "confidence": 75,
+      "contentHash": "7afe6b0659b215709a8e6573ce37a91fd2a77473",
+      "fieldSources": {
+        "payModel": {
+          "url": "https://elevenlabs.io/affiliates",
+          "at": "2026-12-19"
+        },
+        "commissionPct": {
+          "url": "https://elevenlabs.io/affiliates",
+          "at": "2026-12-19"
+        }
+      },
+      "evidence": {
+        "commissionPct": "Recommend ElevenLabs to your audience and earn up to 22% commission on every paying customer you bring in. Share the product you love and earn."
+      },
+      "verified": {
+        "at": "2026-12-19",
+        "requestedUrl": "https://elevenlabs.io/affiliates",
+        "status": 200,
+        "finalUrl": "https://elevenlabs.io/affiliates"
+      }
+    },
+    {
+      "brandDomain": "heygen.com",
+      "title": "HeyGen Affiliate Program",
+      "slug": "heygen-affiliate-program",
+      "url": "https://www.heygen.com/geniverse/affiliate-program",
+      "kind": "affiliate",
+      "platformHost": "in_house",
+      "payModel": "rev_share",
+      "payMin": null,
+      "payMax": null,
+      "commissionPct": 30,
+      "commissionMonths": 6,
+      "cookieDays": 30,
+      "cpmUsd": null,
+      "cpaUsd": null,
+      "capPerPostUsd": null,
+      "minAudience": 5000,
+      "status": "open",
+      "applyUrl": null,
+      "platforms": [
+        "blog"
+      ],
+      "categories": [
+        "ai-tools",
+        "creator-tools"
+      ],
+      "contactEmail": null,
+      "reviewState": "auto",
+      "confidence": 75,
+      "contentHash": "4ddbdc38fa69489c2debb4f25fb2c099de942ea9",
+      "fieldSources": {
+        "payModel": {
+          "url": "https://www.heygen.com/geniverse/affiliate-program",
+          "at": "2026-12-19"
+        },
+        "commissionPct": {
+          "url": "https://www.heygen.com/geniverse/affiliate-program",
+          "at": "2026-12-19"
+        },
+        "commissionMonths": {
+          "url": "https://www.heygen.com/geniverse/affiliate-program",
+          "at": "2026-12-19"
+        },
+        "cookieDays": {
+          "url": "https://www.heygen.com/geniverse/affiliate-program",
+          "at": "2026-12-19"
+        },
+        "minAudience": {
+          "url": "https://www.heygen.com/geniverse/affiliate-program",
+          "at": "2026-12-19"
+        },
+        "status": {
+          "url": "https://www.heygen.com/geniverse/affiliate-program",
+          "at": "2026-12-19"
+        }
+      },
+      "evidence": {
+        "commissionPct": "Up to 30%Recurring commission, for 6 months",
+        "commissionMonths": "Up to 30%Recurring commission, for 6 months",
+        "cookieDays": "30-day tracking window",
+        "minAudience": "Open to creators with 5K+ followers on at least one platform.",
+        "status": "apply"
+      },
+      "verified": {
+        "at": "2026-12-19",
+        "requestedUrl": "https://www.heygen.com/geniverse/affiliate-program",
+        "status": 200,
+        "finalUrl": "https://www.heygen.com/geniverse/affiliate-program"
+      }
+    }
+  ]
+}

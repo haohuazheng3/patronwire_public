@@ -1,0 +1,239 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"
+	xmlns:content="http://purl.org/rss/1.0/modules/content/"
+	xmlns:wfw="http://wellformedweb.org/CommentAPI/"
+	xmlns:dc="http://purl.org/dc/elements/1.1/"
+	xmlns:atom="http://www.w3.org/2005/Atom"
+	xmlns:sy="http://purl.org/rss/1.0/modules/syndication/"
+	xmlns:slash="http://purl.org/rss/1.0/modules/slash/"
+	xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"
+xmlns:podcast="https://podcastindex.org/namespace/1.0"
+xmlns:rawvoice="https://blubrry.com/developer/rawvoice-rss/"
+>
+<channel>
+	<title>Lex Fridman Podcast</title>
+	<atom:link href="https://lexfridman.com/feed/podcast/" rel="self" type="application/rss+xml" />
+	<link>https://lexfridman.com/</link>
+	<description>Conversations that explore technology, history, philosophy, physics, mathematics, biology, chemistry, engineering, AI, robotics, programming, music, film, art, sports, psychology, neuroscience, geopolitics, business, economics, religion, astronomy, and the human condition with people from all walks of life.</description>
+	<lastBuildDate>Mon, 14 Dec 2026 19:07:07 +0000</lastBuildDate>
+	<language>en-US</language>
+	<sy:updatePeriod>hourly</sy:updatePeriod>
+	<sy:updateFrequency>1</sy:updateFrequency>
+	<generator>Blubrry PowerPress/11.19.0</generator>
+		<atom:link rel="hub" href="https://pubsubhubbub.appspot.com/" />
+	<itunes:new-feed-url>https://lexfridman.com/feed/podcast/</itunes:new-feed-url>
+	<itunes:author>Lex Fridman</itunes:author>
+	<itunes:explicit>false</itunes:explicit>
+	<itunes:image href="https://lexfridman.com/wordpress/wp-content/uploads/powerpress/lex_fridman_podcast_cover_3000.jpg" />
+	<itunes:owner>
+		<itunes:name>Lex Fridman</itunes:name>
+		<itunes:email>lexfridman@gmail.com</itunes:email>
+	</itunes:owner>
+	<podcast:medium>podcast</podcast:medium>
+	<image>
+		<title>Lex Fridman Podcast</title>
+		<url>https://lexfridman.com/wordpress/wp-content/uploads/powerpress/lex_fridman_podcast_cover_3000.jpg</url>
+		<link>https://lexfridman.com/podcast</link>
+	</image>
+	<itunes:category text="Technology" />
+	<itunes:category text="Science" />
+	<itunes:category text="Society &amp; Culture">
+		<itunes:category text="Philosophy" />
+	</itunes:category>
+	<podcast:podping usesPodping="true" />
+	<podcast:guid>7eeae9d1-141e-5133-9e8f-6c1da695e40c</podcast:guid>
+	<rawvoice:subscribe feed="https://lexfridman.com/feed/podcast/" itunes="https://podcasts.apple.com/us/podcast/lex-fridman-podcast/id1434243584" tunein="https://tunein.com/podcasts/Technology-Podcasts/Artificial-Intelligence-p1153019/" spotify="https://open.spotify.com/show/2MAi0BvDc6GTFvKFPXnkCL" youtube="https://youtube.com/@lexfridman"></rawvoice:subscribe>
+	<item>
+		<title>#506 – Threat of Superintelligent AI and the Future of Human Civilization</title>
+		<link>https://lexfridman.com/daniel-kokotajlo/?utm_source=rss&#038;utm_medium=rss&#038;utm_campaign=daniel-kokotajlo</link>
+		<pubDate>Tue, 01 Dec 2026 22:43:29 +0000</pubDate>
+		<guid isPermaLink="false">https://lexfridman.com/?p=7841</guid>
+		<comments>https://lexfridman.com/daniel-kokotajlo/#respond</comments>
+		<wfw:commentRss>https://lexfridman.com/daniel-kokotajlo/feed/</wfw:commentRss>
+		<slash:comments>0</slash:comments>
+		<category><![CDATA[Podcast]]></category>
+		<description><![CDATA[<p>Daniel Kokotajlo is an AI researcher, executive director of the AI Futures Project, lead author of AI 2027 and co-author of AI 2040, detailed scenarios of how the transition to superintelligent AI could unfold.<br />
+Thank you for listening ❤ Check out our sponsors: <a href="https://lexfridman.com/sponsors/ep506-sc">https://lexfridman.com/sponsors/ep506-sc</a><br />
+See below for timestamps, transcript, and to give feedback, submit questions, contact Lex, etc.</p>
+<p><b>Transcript:</b><br />
+<a href="https://lexfridman.com/daniel-kokotajlo-transcript">https://lexfridman.com/daniel-kokotajlo-transcript</a></p>
+<p><b>CONTACT LEX:</b><br />
+<b>Feedback</b> &#8211; give feedback to Lex: <a href="https://lexfridman.com/survey">https://lexfridman.com/survey</a><br />
+<b>AMA</b> &#8211; submit questions, videos or call-in: <a href="https://lexfridman.com/ama">https://lexfridman.com/ama</a><br />
+<b>Hiring</b> &#8211; join our team: <a href="https://lexfridman.com/hiring">https://lexfridman.com/hiring</a><br />
+<b>Other</b> &#8211; other ways to get in touch: <a href="https://lexfridman.com/contact">https://lexfridman.com/contact</a></p>
+<p><b>EPISODE LINKS:</b><br />
+Daniel&#8217;s X: <a href="https://x.com/dkokotajlo">https://x.com/dkokotajlo</a><br />
+AI 2027: <a href="https://ai-2027.com">https://ai-2027.com</a><br />
+AI 2040: <a href="https://ai-2040.com">https://ai-2040.com</a><br />
+AI Futures Project: <a href="https://aifutures.org">https://aifutures.org</a><br />
+AI Futures Project Blog: <a href="https://blog.aifutures.org">https://blog.aifutures.org</a><br />
+AI Futures Model: <a href="https://aifuturesmodel.com">https://aifuturesmodel.com</a></p>
+<p><b>SPONSORS:</b><br />
+To support this podcast, check out our sponsors &#038; get discounts:<br />
+<b>Crosby:</b> AI law firm for commercial contracts.<br />
+Go to <a href="https://lexfridman.com/s/crosby-ep506-sc">https://crosby.ai/lex</a><br />
+<b>Fin:</b> AI agent for customer service.<br />
+Go to <a href="https://lexfridman.com/s/fin-ep506-sc">https://fin.ai/lex</a><br />
+<b>LMNT:</b> Zero-sugar electrolyte drink mix.<br />
+Go to <a href="https://lexfridman.com/s/lmnt-ep506-sc">https://drinklmnt.com/lex</a><br />
+<b>Wispr Flow:</b> AI-powered voice dictation app.<br />
+Go to <a href="https://lexfridman.com/s/wispr_flow-ep506-sc">https://wisprflow.ai/lex</a><br />
+<b>Shop:</b> Turns any AI agent into your personal shopper.<br />
+Go to <a href="https://lexfridman.com/s/shop-ep506-sc">https://shop.md/lex</a><br />
+<b>Perplexity:</b> AI-powered answer engine.<br />
+Go to <a href="https://lexfridman.com/s/perplexity-ep506-sc">https://perplexity.ai/</a></p>
+<p><b>OUTLINE:</b><br />
+(00:00) &#8211; Introduction<br />
+(02:26) &#8211; Sponsors, Comments, and Reflections<br />
+(10:35) &#8211; Details of AI swarm attack<br />
+(39:21) &#8211; Nightmare scenario for future of AI<br />
+(1:00:32) &#8211; Leaving OpenAI<br />
+(1:15:57) &#8211; AI taking human jobs<br />
+(1:31:00) &#8211; AI creating a permanent dictatorship<br />
+(1:46:11) &#8211; US-China AI race<br />
+(2:23:10) &#8211; Point of no return by 2028<br />
+(2:36:14) &#8211; AI war games<br />
+(2:48:19) &#8211; A crisis of meaning<br />
+(3:14:53) &#8211; Consciousness<br />
+(3:18:49) &#8211; Predicting the future of humanity<br />
+(3:32:05) &#8211; The great filter and alien civilizations<br />
+(3:41:41) &#8211; The nature of good and evil</p>
+<p><b>PODCAST LINKS:</b><br />
+&#8211; Podcast Website: <a href="https://lexfridman.com/podcast">https://lexfridman.com/podcast</a><br />
+&#8211; Apple Podcasts: <a href="https://apple.co/2lwqZIr">https://apple.co/2lwqZIr</a><br />
+&#8211; Spotify: <a href="https://open.spotify.com/episode/7Cc2IgwpnRm2OS32OWIPqX">https://open.spotify.com/episode/7Cc2IgwpnRm2OS32OWIPqX</a><br />
+&#8211; RSS: <a href="https://lexfridman.com/feed/podcast/">https://lexfridman.com/feed/podcast/</a><br />
+&#8211; Podcast Playlist: <a href="https://www.youtube.com/playlist?list=PLrAXtmErZgOdP_8GztsuKi9nrraNbKKp4">https://www.youtube.com/playlist?list=PLrAXtmErZgOdP_8GztsuKi9nrraNbKKp4</a><br />
+&#8211; Clips Channel: <a href="https://www.youtube.com/lexclips">https://www.youtube.com/lexclips</a></p>]]></description>
+		<enclosure url="https://media.blubrry.com/takeituneasy/ins.blubrry.com/takeituneasy/lex_ai_daniel_kokotajlo.mp3" length="164441264" type="audio/mpeg" />
+		<itunes:episodeType>full</itunes:episodeType>
+		<itunes:duration>3:48:01</itunes:duration>
+		<rawvoice:pid>156193184</rawvoice:pid>
+	</item>
+<item>
+		<title>#505 – GTA 6, Crime, Jewel Heists, Prison, Corrupt Cops, Mafia, Miami &#038; Money</title>
+		<link>https://lexfridman.com/larry-lawton/?utm_source=rss&#038;utm_medium=rss&#038;utm_campaign=larry-lawton</link>
+		<pubDate>Thu, 19 Nov 2026 04:37:34 +0000</pubDate>
+		<guid isPermaLink="false">https://lexfridman.com/?p=7826</guid>
+		<comments>https://lexfridman.com/larry-lawton/#respond</comments>
+		<wfw:commentRss>https://lexfridman.com/larry-lawton/feed/</wfw:commentRss>
+		<slash:comments>0</slash:comments>
+		<category><![CDATA[Podcast]]></category>
+		<description><![CDATA[<p>Larry Lawton is one of the most notorious and prolific jewelry thieves in US history, who was eventually caught by the FBI, spent more than a decade in prison, including a lot of time in the hole, and then he turned his life around to run the Reality Check Program, that helps keep at-risk youth out of prison.<br />
+Thank you for listening ❤ Check out our sponsors: <a href="https://lexfridman.com/sponsors/ep505-sc">https://lexfridman.com/sponsors/ep505-sc</a><br />
+See below for timestamps, transcript, and to give feedback, submit questions, contact Lex, etc.</p>
+<p><b>Transcript:</b><br />
+<a href="https://lexfridman.com/larry-lawton-transcript">https://lexfridman.com/larry-lawton-transcript</a></p>
+<p><b>CONTACT LEX:</b><br />
+<b>Feedback</b> &#8211; give feedback to Lex: <a href="https://lexfridman.com/survey">https://lexfridman.com/survey</a><br />
+<b>AMA</b> &#8211; submit questions, videos or call-in: <a href="https://lexfridman.com/ama">https://lexfridman.com/ama</a><br />
+<b>Hiring</b> &#8211; join our team: <a href="https://lexfridman.com/hiring">https://lexfridman.com/hiring</a><br />
+<b>Other</b> &#8211; other ways to get in touch: <a href="https://lexfridman.com/contact">https://lexfridman.com/contact</a></p>
+<p><b>EPISODE LINKS:</b><br />
+Larry&#8217;s YouTube: <a href="https://youtube.com/c/LarryLawtonJewelThief">https://youtube.com/c/LarryLawtonJewelThief</a><br />
+Larry&#8217;s Instagram: <a href="https://instagram.com/reallarrylawton">https://instagram.com/reallarrylawton</a></p>
+<p><b>SPONSORS:</b><br />
+To support this podcast, check out our sponsors &#038; get discounts:<br />
+<b>Fin:</b> AI agent for customer service.<br />
+Go to <a href="https://lexfridman.com/s/fin-ep505-sc">https://fin.ai/lex</a><br />
+<b>Shop:</b> Turns any AI agent into your personal shopper.<br />
+Go to <a href="https://lexfridman.com/s/shop-ep505-sc">https://shop.md/lex</a><br />
+<b>GiveDirectly:</b> Direct donations to people living in extreme poverty.<br />
+Go to <a href="https://lexfridman.com/s/givedirectly-ep505-sc">https://givedirectly.org/lex</a><br />
+<b>LMNT:</b> Zero-sugar electrolyte drink mix.<br />
+Go to <a href="https://lexfridman.com/s/lmnt-ep505-sc">https://drinkLMNT.com/lex</a><br />
+<b>Perplexity:</b> AI-powered answer engine.<br />
+Go to <a href="https://lexfridman.com/s/perplexity-ep505-sc">https://perplexity.ai/</a><br />
+<b>Higgsfield AI:</b> AI-based video generation, filmmaking, and creative studio.<br />
+Go to <a href="https://lexfridman.com/s/higgsfield-ep505-sc">https://higgsfield.ai</a></p>
+<p><b>OUTLINE:</b><br />
+(00:00) &#8211; Introduction<br />
+(01:32) &#8211; Sponsors, Comments, and Reflections<br />
+(07:23) &#8211; GTA 6<br />
+(28:31) &#8211; 1980s Miami crime era<br />
+(44:48) &#8211; Scarface<br />
+(1:05:18) &#8211; Surviving solitary confinement<br />
+(1:17:01) &#8211; First jewelry store robbery<br />
+(1:26:04) &#8211; Prison economy and stamps<br />
+(1:33:21) &#8211; Mass incarceration in America<br />
+(2:13:12) &#8211; Psychopaths in prison<br />
+(2:28:02) &#8211; New York mob<br />
+(2:53:29) &#8211; First day in prison<br />
+(2:58:25) &#8211; Most dangerous prison gangs</p>
+<p><b>PODCAST LINKS:</b><br />
+&#8211; Podcast Website: <a href="https://lexfridman.com/podcast">https://lexfridman.com/podcast</a><br />
+&#8211; Apple Podcasts: <a href="https://apple.co/2lwqZIr">https://apple.co/2lwqZIr</a><br />
+&#8211; Spotify: <a href="https://open.spotify.com/episode/3pMbOrsJ33K61lgOBsUrq5">https://open.spotify.com/episode/3pMbOrsJ33K61lgOBsUrq5</a><br />
+&#8211; RSS: <a href="https://lexfridman.com/feed/podcast/">https://lexfridman.com/feed/podcast/</a><br />
+&#8211; Podcast Playlist: <a href="https://www.youtube.com/playlist?list=PLrAXtmErZgOdP_8GztsuKi9nrraNbKKp4">https://www.youtube.com/playlist?list=PLrAXtmErZgOdP_8GztsuKi9nrraNbKKp4</a><br />
+&#8211; Clips Channel: <a href="https://www.youtube.com/lexclips">https://www.youtube.com/lexclips</a></p>]]></description>
+		<enclosure url="https://media.blubrry.com/takeituneasy/ins.blubrry.com/takeituneasy/lex_ai_larry_lawton.mp3" length="149280668" type="audio/mpeg" />
+		<itunes:episodeType>full</itunes:episodeType>
+		<itunes:duration>3:26:58</itunes:duration>
+		<rawvoice:pid>156075878</rawvoice:pid>
+	</item>
+<item>
+		<title>#504 – Russia-Ukraine War: Putin, Zelenskyy, Drones and the Future of Warfare</title>
+		<link>https://lexfridman.com/ukraine-war-preston-stewart-michael-kofman/?utm_source=rss&#038;utm_medium=rss&#038;utm_campaign=ukraine-war-preston-stewart-michael-kofman</link>
+		<pubDate>Tue, 10 Nov 2026 23:52:44 +0000</pubDate>
+		<guid isPermaLink="false">https://lexfridman.com/?p=7818</guid>
+		<comments>https://lexfridman.com/ukraine-war-preston-stewart-michael-kofman/#respond</comments>
+		<wfw:commentRss>https://lexfridman.com/ukraine-war-preston-stewart-michael-kofman/feed/</wfw:commentRss>
+		<slash:comments>0</slash:comments>
+		<category><![CDATA[Podcast]]></category>
+		<description><![CDATA[<p>Preston Stewart is a West Point graduate and Afghanistan veteran who covers the Ukraine war extensively on his YouTube channel, his podcast called War and Conflict, and his newsletter called Defense Tech News. Michael Kofman is a world-class military analyst specializing in the Russian and Ukrainian militaries. He is a senior fellow at the Carnegie Endowment and he hosts The Russia Contingency podcast on the War on the Rocks platform.<br />
+Thank you for listening ❤ Check out our sponsors: <a href="https://lexfridman.com/sponsors/ep504-sc">https://lexfridman.com/sponsors/ep504-sc</a><br />
+See below for timestamps, transcript, and to give feedback, submit questions, contact Lex, etc.</p>
+<p><b>Transcript:</b><br />
+<a href="https://lexfridman.com/preston-stewart-michael-kofman-transcript">https://lexfridman.com/preston-stewart-michael-kofman-transcript</a></p>
+<p><b>CONTACT LEX:</b><br />
+<b>Feedback</b> &#8211; give feedback to Lex: <a href="https://lexfridman.com/survey">https://lexfridman.com/survey</a><br />
+<b>AMA</b> &#8211; submit questions, videos or call-in: <a href="https://lexfridman.com/ama">https://lexfridman.com/ama</a><br />
+<b>Hiring</b> &#8211; join our team: <a href="https://lexfridman.com/hiring">https://lexfridman.com/hiring</a><br />
+<b>Other</b> &#8211; other ways to get in touch: <a href="https://lexfridman.com/contact">https://lexfridman.com/contact</a></p>
+<p><b>EPISODE LINKS:</b><br />
+Michael&#8217;s X: <a href="https://x.com/KofmanMichael">https://x.com/KofmanMichael</a><br />
+Michael&#8217;s Podcast: <a href="https://warontherocks.com/premium/therussiacontingency/">https://warontherocks.com/premium/therussiacontingency/</a><br />
+Preston&#8217;s YouTube: <a href="https://youtube.com/@prestonstewart">https://youtube.com/@prestonstewart</a><br />
+Preston&#8217;s X: <a href="https://x.com/prestonstew_">https://x.com/prestonstew_</a></p>
+<p><b>SPONSORS:</b><br />
+To support this podcast, check out our sponsors &#038; get discounts:<br />
+<b>GiveDirectly:</b> Direct donations to people living in extreme poverty.<br />
+Go to <a href="https://lexfridman.com/s/givedirectly-ep504-sc">https://givedirectly.org/lex</a><br />
+<b>Fin:</b> AI agent for customer service.<br />
+Go to <a href="https://lexfridman.com/s/fin-ep504-sc">https://fin.ai/lex</a><br />
+<b>LMNT:</b> Zero-sugar electrolyte drink mix.<br />
+Go to <a href="https://lexfridman.com/s/lmnt-ep504-sc">https://drinkLMNT.com/lex</a><br />
+<b>Wispr Flow:</b> AI-powered voice dictation app.<br />
+Go to <a href="https://lexfridman.com/s/wispr_flow-ep504-sc">https://wisprflow.ai/lex</a><br />
+<b>Shop:</b> Turns any AI agent into your personal shopper.<br />
+Go to <a href="https://lexfridman.com/s/shop-ep504-sc">https://shop.md/lex</a><br />
+<b>Perplexity:</b> AI-powered answer engine.<br />
+Go to <a href="https://lexfridman.com/s/perplexity-ep504-sc">https://perplexity.ai/</a></p>
+<p><b>OUTLINE:</b><br />
+(00:00) &#8211; Introduction<br />
+(00:43) &#8211; Sponsors, Comments, and Reflections<br />
+(08:20) &#8211; State of the war in Ukraine<br />
+(21:59) &#8211; Drone warfare and the kill zone<br />
+(59:09) &#8211; Who is winning the war?<br />
+(1:10:46) &#8211; Military analysis of Russia&#8217;s 2022 invasion<br />
+(1:26:34) &#8211; Battle of Bakhmut<br />
+(1:42:17) &#8211; War optimism and bad information<br />
+(2:02:26) &#8211; Prigozhin&#8217;s mutiny<br />
+(2:16:40) &#8211; Putin vs Zelenskyy<br />
+(2:34:38) &#8211; Trump<br />
+(2:43:33) &#8211; Paths to peace in Ukraine<br />
+(2:54:13) &#8211; Nature of war</p>
+<p><b>PODCAST LINKS:</b><br />
+&#8211; Podcast Website: <a href="https://lexfridman.com/podcast">https://lexfridman.com/podcast</a><br />
+&#8211; Apple Podcasts: <a href="https://apple.co/2lwqZIr">https://apple.co/2lwqZIr</a><br />
+&#8211; Spotify: <a href="https://open.spotify.com/episode/7ywcdUyAXA3dNFKU4xjFeY">https://open.spotify.com/episode/7ywcdUyAXA3dNFKU4xjFeY</a><br />
+&#8211; RSS: <a href="https://lexfridman.com/feed/podcast/">https://lexfridman.com/feed/podcast/</a><br />
+&#8211; Podcast Playlist: <a href="https://www.youtube.com/playlist?list=PLrAXtmErZgOdP_8GztsuKi9nrraNbKKp4">https://www.youtube.com/playlist?list=PLrAXtmErZgOdP_8GztsuKi9nrraNbKKp4</a><br />
+&#8211; Clips Channel: <a href="https://www.youtube.com/lexclips">https://www.youtube.com/lexclips</a></p>]]></description>
+		<enclosure url="https://media.blubrry.com/takeituneasy/ins.blubrry.com/takeituneasy/lex_ai_preston_stewart_michael_kofman.mp3" length="130768660" type="audio/mpeg" />
+		<itunes:episodeType>full</itunes:episodeType>
+		<itunes:duration>3:01:15</itunes:duration>
+		<rawvoice:pid>155994754</rawvoice:pid>
+	</item></channel></rss>

@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "git": {
+    "deploymentEnabled": false
+  },
+  "crons": [
+    { "path": "/api/cron/hourly", "schedule": "7 * * * *" },
+    { "path": "/api/cron/daily", "schedule": "7 6 * * *" },
+    { "path": "/api/cron/weekly", "schedule": "7 6 * * 1" },
+    { "path": "/api/cron/watchdog", "schedule": "37 * * * *" }
+  ]
+}
