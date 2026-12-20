@@ -1,3 +1,11 @@
+/**
+ * A variable that is really set. Pulling a deployment's environment writes the literal "[SENSITIVE]" for values it
+ * may not read: a placeholder, not a key, and it must not shadow a real value under another name.
+ */
+function realValue(v: string | undefined): string {
+  return v && !v.startsWith("[") ? v : "";
+}
+
 /** Environment access with explicit names; never log values. */
 export const env = {
   siteUrl: () => process.env.NEXT_PUBLIC_SITE_URL ?? "https://patronwire.com",
@@ -18,17 +26,34 @@ export const env = {
   contactEmail: () => "contact@patronwire.com",
   resendKey: () => process.env.RESEND_API_KEY ?? "",
   alertsFrom: () => process.env.ALERTS_FROM ?? "PatronWire <alerts@patronwire.com>",
-  stripeKey: () => process.env.STRIPE_SECRET_KEY ?? "",
+  /**
+   * The Stripe API key. It is an organisation key (used with STRIPE_CONTEXT), so it is named STRIPE_ORG_API.
+   * STRIPE_SECRET_KEY is the earlier name, still read when the new one is absent so a deployment keeps working
+   * while its variables are renamed; drop the fallback once STRIPE_ORG_API is confirmed set in every environment.
+   */
+  stripeKey: () => realValue(process.env.STRIPE_ORG_API) || realValue(process.env.STRIPE_SECRET_KEY),
   stripeContext: () => process.env.STRIPE_CONTEXT ?? "",
   stripeWebhookSecret: () => process.env.STRIPE_WEBHOOK_SECRET ?? "",
   stripeApiVersion: () => process.env.STRIPE_API_VERSION ?? "2026-09-30.endive",
   /** Price ids per plan × interval: STRIPE_PRICE_SCOUT_MONTH, STRIPE_PRICE_PRO_YEAR… */
   stripePrice: (plan: string, interval: "month" | "year") => process.env[`STRIPE_PRICE_${plan.toUpperCase()}_${interval.toUpperCase()}`] ?? "",
   stripePortalConfig: () => process.env.STRIPE_PORTAL_CONFIG ?? "",
+  /**
+   * Promotion codes Checkout accepts, comma-separated (STRIPE_PROMO_CODES). Empty = none. The Stripe account is
+   * shared with sibling products and promotion codes are account-wide, so only the codes named here may be used on
+   * this site; Checkout's own "add promotion code" box stays off.
+   */
+  /** Google service-account key file (whole JSON, base64) for the Search Console pull; "" = not configured. */
+  googleServiceAccountB64: () => realValue(process.env.GOOGLE_SERVICE_ACCOUNT_B64),
+  stripePromoCodes: () =>
+    (process.env.STRIPE_PROMO_CODES ?? "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean),
   vapidPublicKey: () => process.env.VAPID_PUBLIC_KEY ?? "",
   vapidPrivateKey: () => process.env.VAPID_PRIVATE_KEY ?? "",
   vapidSubject: () => process.env.VAPID_SUBJECT ?? "mailto:alerts@patronwire.com",
-  flowglanceKey: () => process.env.NEXT_PUBLIC_FLOWGLANCE_KEY ?? "",
+  flowglanceKey: () => (process.env.NEXT_PUBLIC_FLOWGLANCE_KEY ?? "").trim(),
   /** YouTube Data API v3 key (optional: the YouTube source stays off without it). */
   youtubeKey: () => process.env.YOUTUBE_API_KEY ?? "",
   /** Shared secret for WebSub callbacks (hub.secret → X-Hub-Signature). */
@@ -42,7 +67,7 @@ export const env = {
   },
   /** HMAC key for one-click unsubscribe links (lib/alerts/unsubscribe.ts). */
   unsubscribeSecret: () => process.env.UNSUBSCRIBE_SECRET ?? "",
-  /** "1" lets YouTube-derived data into public snapshots and cross-channel counts (CLAUDE.md rule 4). */
+  /** "1" lets YouTube-derived data into public snapshots and cross-channel counts (internal notes rule 4). */
   ytDerivedPublic: () => process.env.YT_DERIVED_PUBLIC === "1",
   /** Identifies our fetcher to the sites we read (feeds, program pages). */
   crawlerUa: () => "PatronWireBot/1.0 (+https://patronwire.com/bot)",

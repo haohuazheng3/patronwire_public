@@ -110,7 +110,7 @@ describe("metadata filtering (shared Stripe account)", () => {
     expect(isOurs({ object: "invoice", subscription_details: { metadata: { app: "patronwire" } } })).toBe(true);
   });
   it("ignores sibling apps and untagged objects", () => {
-    expect(isOurs({ metadata: { app: "pickupchecker" } })).toBe(false);
+    expect(isOurs({ metadata: { app: "otherapp" } })).toBe(false);
     expect(isOurs({ metadata: {} })).toBe(false);
     expect(isOurs({ parent: { subscription_details: { metadata: { app: "restockwire" } } } })).toBe(false);
     expect(isOurs(null)).toBe(false);
@@ -182,7 +182,7 @@ describe("subscriptionRow (sync mapping)", () => {
   });
 
   it("skips other apps, missing users and unknown prices", () => {
-    expect(subscriptionRow(base({ metadata: { app: "pickupchecker", userId: "user_1" } }), lookup)).toEqual({ ok: false, reason: "other_app" });
+    expect(subscriptionRow(base({ metadata: { app: "otherapp", userId: "user_1" } }), lookup)).toEqual({ ok: false, reason: "other_app" });
     expect(subscriptionRow(base({ metadata: { app: "patronwire" } }), lookup)).toEqual({ ok: false, reason: "no_user" });
     expect(subscriptionRow(base({ metadata: { app: "patronwire", userId: "u" }, items: { data: [{ price: { id: "price_x", unit_amount: 1 } }] } }), lookup)).toEqual({
       ok: false,

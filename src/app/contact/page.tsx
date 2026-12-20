@@ -1,16 +1,14 @@
 import type { Metadata } from "next";
 import { PendingLink } from "@/components/ui/PendingLink";
-import { CONTACT_EMAIL } from "@/content/site";
+import { CONTACT_EMAIL, CONTACT_REPLY_PROMISE } from "@/content/site";
 import { pageMeta } from "@/lib/seo/meta";
 import { Breadcrumbs } from "@/components/public/Breadcrumbs";
 import { ContactForm } from "@/components/public/ContactForm";
 import { Icon } from "@/components/public/Icon";
 
-export const revalidate = 86400;
-
 export const metadata: Metadata = pageMeta({
   title: "Contact PatronWire",
-  description: `Questions, corrections, partnerships or press: write to ${CONTACT_EMAIL} or use the form. A person reads every message.`,
+  description: `Questions, corrections, partnerships or press: write to ${CONTACT_EMAIL} or use the form. A person replies, usually within two working days.`,
   path: "/contact",
 });
 
@@ -40,9 +38,14 @@ export default function ContactPage() {
         </section>
         <section className="pane p-6 sm:p-8" aria-labelledby="form-title">
           <h2 id="form-title" className="h3">Send a message</h2>
+          <p className="mt-2 text-sm leading-relaxed text-ink-2">{CONTACT_REPLY_PROMISE}</p>
           <div className="mt-4">
-            <ContactForm email={CONTACT_EMAIL} />
+            <ContactForm email={CONTACT_EMAIL} replyPromise={CONTACT_REPLY_PROMISE} />
           </div>
+          <p className="mt-4 text-xs leading-relaxed text-ink-3">
+            We keep your message, your email address and the IP address it was sent from, to answer you and to stop abuse of the form.{" "}
+            <PendingLink href="/privacy#forms" className="underline decoration-line-2 underline-offset-4">Privacy policy</PendingLink>
+          </p>
         </section>
       </div>
     </div>

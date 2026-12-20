@@ -9,6 +9,8 @@ import { db, schema } from "@/lib/db";
 import { env } from "@/lib/env";
 import { logOps } from "@/lib/ops";
 import { actor, assertAdmin, type AdminWho } from "./guard";
+import { rearmErrorAlert } from "./errorAlerts";
+import { deleteUserData } from "./deleteUser";
 import { ownPageTarget, type CandidateAction, type MessageAction } from "./schemas";
 import type { z } from "zod";
 import type { ErrorActionSchema, ProgramActionSchema, SourceUpdateSchema, SponsorshipActionSchema, UserActionSchema } from "./schemas";
@@ -33,6 +35,8 @@ export async function errorAction(a: z.infer<typeof ErrorActionSchema>, who: Adm
     .where(eq(s.errorGroups.fingerprint, a.fingerprint))
     .returning({ fingerprint: s.errorGroups.fingerprint, message: s.errorGroups.message });
   if (!rows.length) throw new AdminError(404, "not_found", "no such error group");
+  // A resolved group that happens again is worth a new email to the owner (lib/admin/errorAlerts.ts).
+  if (a.action === "resolve") await rearmErrorAlert(a.fingerprint);
   await audit(who, `${a.action} error ${a.fingerprint}`, { message: rows[0].message.slice(0, 120) });
   return { fingerprint: a.fingerprint, resolved: a.action === "resolve" };
 }
@@ -117,8 +121,21 @@ export async function sourceUpdate(a: z.infer<typeof SourceUpdateSchema>, who: A
 
 const DAY = 86_400_000;
 
+const DELETE_REFUSALS = { not_found: 404, email_mismatch: 422, admin_account: 409, "has live subscription": 409, identity_failed: 502 } as const;
+
 export async function userAction(a: z.infer<typeof UserActionSchema>, who: AdminWho) {
   await assertAdmin();
+  if (a.action === "delete") {
+    const r = await deleteUserData(a.userId, { confirmEmail: a.confirm });
+    if (!r.ok) {
+      // Stripe may already have been changed before the refusal: that belongs in the audit trail too.
+      if (r.subscriptionsEnded.length) await audit(who, `account deletion stopped (${r.reason}) for ${a.userId}`, { userId: a.userId, subscriptionsEnded: r.subscriptionsEnded });
+      throw new AdminError(DELETE_REFUSALS[r.reason], r.reason.replace(/ /g, "_"), `${r.reason}: ${r.detail}`);
+    }
+    // The id only: the audit line must not keep the email of an account that was just erased.
+    await audit(who, `deleted account ${r.userId}`, { userId: r.userId, rows: r.deleted, identity: r.identity, subscriptionsEnded: r.subscriptionsEnded });
+    return { userId: r.userId, deleted: true, rows: r.deleted, identity: r.identity, subscriptionsEnded: r.subscriptionsEnded, notes: r.notes };
+  }
   const [u] = await db().select({ id: s.users.id, email: s.users.email, trialEndsAt: s.users.trialEndsAt }).from(s.users).where(eq(s.users.id, a.userId)).limit(1);
   if (!u) throw new AdminError(404, "not_found", "no such user");
   const now = Date.now();

@@ -15,8 +15,8 @@ import { StatStrip } from "@/components/public/StatStrip";
 export const revalidate = 3600;
 
 export const metadata: Metadata = pageMeta({
-  title: "Stats — what PatronWire tracks, live counts by source",
-  description: "Live counts behind PatronWire: brands, creators and sponsorships tracked, sponsorships by publication day over the last 60 days, coverage by platform and by public source, and detection speed.",
+  title: "Stats — what PatronWire tracks, counted by source",
+  description: "The counts behind PatronWire, from the latest hourly snapshot: brands, creators and sponsorships tracked, by platform, by source and by publication day.",
   path: "/stats",
 });
 

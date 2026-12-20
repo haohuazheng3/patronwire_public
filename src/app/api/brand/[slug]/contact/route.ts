@@ -1,7 +1,7 @@
 /**
- * GET /api/brand/[slug]/contact → { partnerUrl, contactEmail } (docs/contracts.md). Scout and up; Free → 402,
+ * GET /api/brand/[slug]/contact → { partnerUrl, contactEmail } (the API contract). Scout and up; Free → 402,
  * visitors → 401. contactEmail is only ever a public role address from the brand's own site (partnerships@…),
- * never a person's email (CLAUDE.md rule 6); it is not in any public page's HTML.
+ * never a person's email (internal notes rule 6); it is not in any public page's HTML.
  */
 import { auth } from "@clerk/nextjs/server";
 import { ensureUser, unauthorized } from "@/lib/auth";

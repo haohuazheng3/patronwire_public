@@ -54,7 +54,11 @@ export function releaseAnalytics() {
   }
 }
 
-/** A named business event (follow_added, rule_saved, push_enabled, checkout_started, purchase_confirmed, ai_source…). */
+/**
+ * A named business event (follow_added, rule_saved, push_enabled, checkout_started, ai_source…). Two names are the
+ * analytics tool's own conversion events and keep its shape: `purchase` ({amount in cents, currency, item, id}) and
+ * `unlock`; both fire once, from the checkout success page, only after the server verified the payment.
+ */
 export function track(event: string, props?: Record<string, unknown>) {
   try {
     if (!blocked()) fw()("event", event, props);

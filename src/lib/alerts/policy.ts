@@ -191,7 +191,7 @@ export function wantsEmailToo(emailWithPush: boolean, devices: PhoneSigns[], now
 }
 
 /**
- * Which alerts go out by email (PickupChecker's channel policy): the ones no device received (no device, or every
+ * Which alerts go out by email: the ones no device received (no device, or every
  * push failed), or all of them when the member has devices but wants email too. Never anything for an opted-out member.
  */
 export function emailPlan<T>(all: T[], fallback: T[], hasDevices: boolean, emailToo: boolean, optedOut: boolean): T[] {

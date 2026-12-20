@@ -1,8 +1,10 @@
 /** Organization + WebSite JSON-LD on every page: who PatronWire is, for search and answer engines. */
+import { BRAND_ONE_LINER, BRAND_SHORT } from "@/content/brand";
+
 const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://patronwire.com";
 
-export const CATEGORY_SENTENCE =
-  "PatronWire is a sponsorship intelligence service for independent creators: it tracks which brands sponsor podcasts and newsletters and which run creator programs, shows the public evidence, and alerts creators to brands paying creators in their niche — and, where public size signals exist, at their size.";
+/** The one-sentence definition (content/brand.ts), under the name older imports use. */
+export const CATEGORY_SENTENCE = BRAND_ONE_LINER;
 
 export const siteLd = {
   "@context": "https://schema.org",
@@ -13,7 +15,7 @@ export const siteLd = {
       name: "PatronWire",
       url: SITE,
       logo: `${SITE}/icons/icon-512.png`,
-      description: CATEGORY_SENTENCE,
+      description: BRAND_ONE_LINER,
       email: "contact@patronwire.com",
       contactPoint: [{ "@type": "ContactPoint", contactType: "customer support", email: "contact@patronwire.com", url: `${SITE}/contact` }],
     },
@@ -22,6 +24,7 @@ export const siteLd = {
       "@id": `${SITE}/#website`,
       name: "PatronWire",
       url: SITE,
+      description: BRAND_SHORT,
       publisher: { "@id": `${SITE}/#org` },
       inLanguage: "en",
     },

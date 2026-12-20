@@ -4,7 +4,9 @@
  *  - ?plan=pro&interval=year (where the sign-in sheet returns someone who picked a plan signed out): signed in,
  *    checkout continues by itself — or, for someone who already pays, the change review opens on that plan.
  *  - ?canceled=1 (Stripe's cancel_url): says nothing was charged.
- * The parameters are dropped once handled, so a reload does not repeat them.
+ * These parameters are dropped once handled, so a reload does not repeat them. ?promo=CODE is not one of them: it
+ * stays in the address for as long as the person is on the page, and every checkout request reads it from there
+ * (PricingContext).
  */
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";

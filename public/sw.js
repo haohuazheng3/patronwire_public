@@ -1,9 +1,9 @@
 /* PatronWire service worker: Web Push only. No offline cache: every page is live data, and a cached dashboard
-   would show yesterday's matches as if they were today's. Ported from PickupChecker (same receipts, same
+   would show yesterday's matches as if they were today's. Ported from a sibling product (same receipts, same
    declarative-push companion handling, tidy-up included from the first version). */
 /* global self */
 
-var SW_VERSION = "2026-12-19.1";
+var SW_VERSION = "2026-12-20.1";
 
 self.addEventListener("install", function () { self.skipWaiting(); });
 self.addEventListener("activate", function (event) { event.waitUntil(self.clients.claim()); });
@@ -128,7 +128,7 @@ function underTag(tag) {
   });
 }
 
-/* Companions an earlier push left behind (seen on PickupChecker, 2026-12-03). iOS sometimes stops
+/* Companions an earlier push left behind. iOS sometimes stops
    this worker between showing a companion and taking it off again: the token is in the cache, nothing was posted,
    and the alert sits in the list twice. The next time the worker runs it tidies up:
     - after a later companion (`everything` false): every companion whose banner is on screen under the same tag
@@ -310,7 +310,11 @@ function bytesToUrlBase64(buf) {
 }
 
 /* The worker cannot tell an iPhone from an iPad from a Mac, so it says "unknown": the server keeps the platform,
-   standalone flag and user agent the old row had (src/app/api/push/subscribe/route.ts). */
+   standalone flag and user agent the old row had (src/app/api/push/subscribe/route.ts).
+   The server stores a subscription only for a signed-in member, and this worker usually runs with the app closed,
+   when the session cookie has run out: the answer is then 401. That is expected and stays quiet. The page posts the
+   new endpoint the next time the member opens the app (src/lib/push/client.ts); until then the old endpoint's row is
+   taken off the server, so alerts go by email instead of to an endpoint that no longer shows anything. */
 function reportSubscription(sub, oldEndpoint) {
   var json = sub.toJSON();
   var key = sub.options && sub.options.applicationServerKey;
@@ -326,7 +330,18 @@ function reportSubscription(sub, oldEndpoint) {
       platform: "unknown",
       standalone: true,
     }),
+  }).then(function (res) {
+    return res && res.status === 401 && oldEndpoint && oldEndpoint !== json.endpoint ? forgetEndpoint(oldEndpoint) : undefined;
   });
+}
+
+/* Takes a dead endpoint's row off the server (POST /api/push/unsubscribe: it needs no session, the endpoint is the
+   proof). Whatever the answer (rate-limited, offline), nothing is shown or retried: a row that stays is switched off
+   by the first push that fails on it. */
+function forgetEndpoint(endpoint) {
+  return fetch("/api/push/unsubscribe", {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ endpoint: endpoint }), keepalive: true,
+  }).then(function () { return undefined; }, function () { return undefined; });
 }
 
 /* "Turn off" was tapped in the app. localStorage cannot be read here, so the page keeps a cache of this name as the
@@ -343,7 +358,8 @@ function turnedOff() {
 
 /* The push service rotated or expired the subscription. The browser may hand us the replacement
    (newSubscription); otherwise subscribe again with the same key (or the server's current one) and
-   report it with the old endpoint, which is how the server knows which row to rewrite.
+   report it with the old endpoint, which is how the server knows which row to rewrite (reportSubscription
+   says what happens without a session).
    Not on a device that was turned off: a rotation must not turn it back on, so a replacement is dropped. */
 self.addEventListener("pushsubscriptionchange", function (event) {
   var old = event.oldSubscription;
@@ -358,7 +374,11 @@ self.addEventListener("pushsubscriptionchange", function (event) {
               if (!key) return null;
               return self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
             });
-        return fresh.then(function (sub) { return sub ? reportSubscription(sub, oldEndpoint) : null; });
+        return fresh.then(null, function () { return null; }).then(function (sub) {
+          if (sub) return reportSubscription(sub, oldEndpoint);
+          // No replacement could be made (no key, permission gone): the old endpoint is dead all the same.
+          return oldEndpoint ? forgetEndpoint(oldEndpoint) : null;
+        });
       })
       .catch(function () { return undefined; }),
   );

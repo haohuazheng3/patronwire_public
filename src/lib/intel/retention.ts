@@ -13,7 +13,7 @@
  *  - test-inbox messages (inbox_messages) older than 30 days
  *  - contact messages handled more than 365 days ago (unhandled ones stay until someone handles them)
  * Deliberately kept: opt_outs (removal requests) — the record of what was removed and why is what lets us keep
- * honouring the removal (CLAUDE.md rule 6), so it is never deleted by age.
+ * honouring the removal (internal notes rule 6), so it is never deleted by age.
  * YouTube API data has its own 30-day refresh-or-delete (sources/youtube.ts).
  */
 import { sql } from "drizzle-orm";

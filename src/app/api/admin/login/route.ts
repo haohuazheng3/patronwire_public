@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { env } from "@/lib/env";
-import { rateLimit, clientIp } from "@/lib/rate-limit";
+import { rateLimitStrict, clientIp } from "@/lib/rate-limit";
 import { ADMIN_COOKIE, ADMIN_TTL_SEC, safeEqualStr, signAdminToken } from "@/lib/admin/session";
 import { logOps } from "@/lib/ops";
 
@@ -24,8 +24,10 @@ export async function POST(req: Request) {
   const fail = (code: string) =>
     NextResponse.redirect(new URL(`/admin/login?error=${code}&next=${encodeURIComponent(next)}`, req.url), { status: 303, headers: { "cache-control": "no-store" } });
   const ip = clientIp(req);
-  const allowed = await rateLimit(`admin-login:${ip}`, 10, 15 * 60 * 1000).catch(() => true);
-  if (!allowed) return fail("rate");
+  // Fails closed: when the shared count is unavailable, password guesses are refused, not left to the per-instance gate.
+  const gate = await rateLimitStrict(`admin-login:${ip}`, 10, 15 * 60 * 1000);
+  if (gate === "unavailable") return fail("unavailable");
+  if (gate === "limited") return fail("rate");
   const raw = form?.get("password");
   const password = typeof raw === "string" ? raw : "";
   const expected = env.adminPassword();

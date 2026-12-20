@@ -13,9 +13,16 @@ export function register() {
   // Nothing to set up: no tracing exporter (FlowGlance + the error inbox are the observability stack).
 }
 
+/**
+ * Requests that are not ours to fix. The site defines no Server Actions, so a POST carrying a Next-Action header is
+ * a scanner (or a page of a framework version long gone); Next rejects it by throwing, which lands here.
+ */
+const NOT_OURS = /^Invalid Server Actions request|^Failed to find Server Action/;
+
 export const onRequestError: Instrumentation.onRequestError = async (error, request, context) => {
   if (process.env.NEXT_PHASE === "phase-production-build") return;
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
+  if (NOT_OURS.test(error instanceof Error ? error.message : String(error))) return;
   try {
     const [{ errorMessage }, { bufferError }] = await Promise.all([import("@/lib/errors"), import("@/lib/admin/errorBuffer")]);
     const e = error as (Error & { digest?: string }) | null;

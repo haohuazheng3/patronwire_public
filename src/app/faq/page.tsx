@@ -6,11 +6,9 @@ import { pageMeta } from "@/lib/seo/meta";
 import { Breadcrumbs } from "@/components/public/Breadcrumbs";
 import { Faq } from "@/components/public/Faq";
 
-export const revalidate = 86400;
-
 export const metadata: Metadata = pageMeta({
-  title: "FAQ — PatronWire sponsorship data, alerts and plans",
-  description: "Answers about PatronWire: where the sponsorship data comes from, how detection works, the 7-day public delay, alerts, pricing, refunds, personal data and removal requests.",
+  title: "FAQ — what PatronWire is, what it costs and how it works",
+  description: "What PatronWire is, who it is for, what it costs, whether it is safe, where the sponsorship data comes from, how alerts work, refunds and removal requests.",
   path: "/faq",
 });
 

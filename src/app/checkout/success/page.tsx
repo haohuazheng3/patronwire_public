@@ -22,9 +22,11 @@ type View = CheckoutOutcome | { state: "error" } | { state: "none" };
 
 /**
  * Stripe's success_url (members only: the proxy sends visitors to sign in first). Verifies the Checkout Session
- * itself and mirrors the subscription at once, so the plan is unlocked before the webhook lands; a session Stripe
- * has not confirmed yet shows a pending state that re-checks by itself. An old link (the session lapsed unpaid, or
- * the subscription has ended since) says so plainly, without re-checking.
+ * itself — this person's, complete, and paid according to Stripe (lib/billing.ts syncCheckoutSession) — and only
+ * then mirrors the subscription, so the plan is unlocked before the webhook lands. A paid session whose
+ * subscription is not live in our records yet shows a pending state that re-checks by itself. A session without a
+ * confirmed payment says so and points back to the plans; nothing is unlocked on the strength of the link alone.
+ * An old link (the session lapsed unpaid, or the subscription has ended since) says so plainly, without re-checking.
  */
 export default async function CheckoutSuccessPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
@@ -65,7 +67,7 @@ export default async function CheckoutSuccessPage({ searchParams }: { searchPara
     const date = shortDate(view.currentPeriodEnd);
     return (
       <Shell>
-        {sessionId && <PurchaseTracked sessionId={sessionId} plan={view.plan} interval={view.interval} />}
+        {sessionId && <PurchaseTracked sessionId={sessionId} purchase={view.purchase} />}
         <div className="pane pane-xl p-7 sm:p-10">
           <p className="eyebrow flex items-center gap-2">
             <span className="dot dot-ok" aria-hidden="true" /> Payment confirmed
@@ -145,6 +147,41 @@ export default async function CheckoutSuccessPage({ searchParams }: { searchPara
             </PendingLink>
           </div>
         </div>
+      </Shell>
+    );
+  }
+
+  if (view.state === "unpaid") {
+    const picked = view.plan && view.interval ? pickLabel({ plan: view.plan, interval: view.interval }) : null;
+    const unfinished = view.reason === "open";
+    return (
+      <Shell>
+        <div className="pane pane-xl p-7 sm:p-10">
+          <p className="eyebrow flex items-center gap-2">
+            <span className="dot dot-warn" aria-hidden="true" /> Checkout
+          </p>
+          <h1 className="h2 mt-3">Payment not completed.</h1>
+          <p className="mt-3 max-w-xl text-ink-2">
+            {unfinished
+              ? `This checkout${picked ? ` for ${picked}` : ""} was never finished, so nothing was charged. Pick a plan again whenever you're ready.`
+              : `Stripe has not confirmed a payment for this checkout${picked ? ` (${picked})` : ""}, so it has not unlocked anything yet. If you paid by bank debit or another method that takes time to clear, your plan switches on by itself once the payment goes through. If the payment failed, nothing was charged.`}
+          </p>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <PendingLink href="/pricing" className="btn btn-primary">
+              Back to pricing
+            </PendingLink>
+            <PendingLink href="/dashboard?tab=plan" className="btn btn-ghost">
+              Open dashboard
+            </PendingLink>
+          </div>
+        </div>
+        <p className="mt-6 px-1 text-sm text-ink-3">
+          Charged, and still seeing this? Email{" "}
+          <a className="underline underline-offset-4 hover:text-ink" href={`mailto:${env.contactEmail()}`}>
+            {env.contactEmail()}
+          </a>{" "}
+          and we&rsquo;ll sort it out.
+        </p>
       </Shell>
     );
   }

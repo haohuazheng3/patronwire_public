@@ -2,15 +2,19 @@
 /**
  * Following: the brands and creators the member watches (every event about them is a match), with unfollow
  * (optimistic) and a brand search to add more (GET /api/brands/search, the public read model — never the database).
+ * Under the brands: CSV export of the followed brands or of a niche's directory (Pro and Studio; a monthly count).
  */
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { CATEGORIES } from "@/lib/intel/taxonomy";
 import { PLANS } from "@/lib/plans";
 import type { DashboardData, FollowView } from "@/lib/alerts/types";
 import { PendingLink } from "@/components/ui/PendingLink";
 import { track } from "@/lib/track";
-import { api } from "./api";
+import { api, exportPlan } from "./api";
+import { downloadExport } from "./exportDownload";
 import { limitText } from "./format";
+import { LockIcon } from "./icons";
 import { useDash } from "./state";
 import { useToast } from "./Toast";
 
@@ -83,6 +87,7 @@ export function Following() {
         </div>
         <BrandSearch following={new Set(brands.map((b) => b.slug))} full={lim.brandFollows != null && brands.length >= lim.brandFollows} onFollow={(b) => void follow({ targetType: "brand", slug: b.slug, name: b.name, sub: b.domain })} />
         <FollowList items={brands} empty="You don't follow any brands yet. Search above, or tap Follow on any brand page." onUnfollow={(f) => void unfollow(f)} planName={planName} />
+        <ExportCsv followedBrands={brands.filter((b) => !b.removed).length} />
       </div>
       <div className="pane p-4 sm:p-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -177,6 +182,83 @@ function BrandSearch({ following, full, onFollow }: { following: Set<string>; fu
         </ul>
       )}
       {full && <p className="mt-2 text-xs text-ink-3">You&apos;ve reached your plan&apos;s brand limit. <PendingLink href="/pricing?from=follow" className="underline underline-offset-4">Upgrade to follow more</PendingLink>.</p>}
+    </div>
+  );
+}
+
+/**
+ * CSV export. On a plan without exports this is a locked line naming the plan that has them, never a button that
+ * fails. Pressing Export shows progress and takes one export off the count at once; a refusal or a failed download
+ * puts the count back and says why. The same list downloaded again on the same day is free (the server decides;
+ * the count shown afterwards is the server's).
+ */
+function ExportCsv({ followedBrands }: { followedBrands: number }) {
+  const { data, setData } = useDash();
+  const toast = useToast();
+  const router = useRouter();
+  const [list, setList] = useState("following");
+  const [busy, setBusy] = useState(false);
+  // `?? 0`: a page loaded just before a deploy may hold a plan without these fields; it then shows the locked line.
+  const limit = data.plan.limits.exports ?? 0;
+  const used = data.plan.usage.exports ?? 0;
+  const left = Math.max(0, limit - used);
+  const planName = PLANS[data.plan.id].name;
+
+  if (limit <= 0) {
+    const first = exportPlan();
+    return (
+      <p className="mt-5 flex items-start gap-2 border-t border-line pt-4 text-sm text-ink-2">
+        <LockIcon className="mt-0.5 h-4 w-4 shrink-0 text-ink-3" />
+        <span>
+          CSV export of the brands you follow, or of a whole niche, {first ? <>comes with {PLANS[first].name} (<span className="num">{PLANS[first].limits.exportsPerMonth}</span> a month)</> : "is not part of your plan"}. You&apos;re on {planName}.{" "}
+          <PendingLink href="/pricing?from=export" className="font-medium text-accent-text underline underline-offset-4">Compare plans</PendingLink>
+        </span>
+      </p>
+    );
+  }
+
+  const nothing = list === "following" && followedBrands === 0;
+  const setUsed = (n: number) => setData((d) => ({ ...d, plan: { ...d.plan, usage: { ...d.plan.usage, exports: n } } }));
+
+  async function run() {
+    if (busy || left <= 0 || nothing) return;
+    const before = used;
+    setBusy(true);
+    setUsed(before + 1);
+    const query = list === "following" ? "list=following" : `list=category&category=${encodeURIComponent(list)}`;
+    const res = await downloadExport(query);
+    setBusy(false);
+    if (!res.ok) {
+      setUsed(before);
+      toast(`${res.message} No export was used.`, "error", res.status === 402 ? { label: "Upgrade", run: () => router.push("/pricing?from=export") } : undefined);
+      return;
+    }
+    setUsed(res.used ?? before + 1);
+    track("csv_exported", { list: list === "following" ? "following" : "category" });
+    toast("Your CSV is downloading.");
+  }
+
+  return (
+    <div className="mt-5 border-t border-line pt-4">
+      <label className="label" htmlFor="export-list">Export as CSV</label>
+      <div className="flex flex-wrap items-center gap-2">
+        <select id="export-list" className="select w-auto min-w-0 max-w-full flex-1 sm:flex-none" value={list} onChange={(e) => setList(e.target.value)} disabled={busy}>
+          <option value="following">Brands I follow</option>
+          <optgroup label="A niche’s brand directory (its top 100 brands)">
+            {CATEGORIES.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
+          </optgroup>
+        </select>
+        <button type="button" className="btn btn-ink" onClick={() => void run()} disabled={busy || left <= 0 || nothing} aria-busy={busy}>
+          {busy && <span className="spinner" aria-hidden />}
+          {busy ? "Preparing…" : "Export CSV"}
+        </button>
+      </div>
+      <p className="mt-2 text-xs text-ink-3" aria-live="polite">
+        {left > 0
+          ? <><span className="num">{left}</span> of <span className="num">{limit}</span> exports left this month on {planName}. Downloading the same list again on the same day doesn&apos;t use another.</>
+          : <>You&apos;ve used all <span className="num">{limit}</span> exports on {planName} this month. They reset on the 1st.{data.plan.id !== "studio" && <> <PendingLink href="/pricing?from=export" className="underline underline-offset-4">Compare plans</PendingLink></>}</>}
+        {nothing && left > 0 && " Follow a brand first, or pick a niche."}
+      </p>
     </div>
   );
 }

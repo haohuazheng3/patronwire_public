@@ -1,5 +1,5 @@
 /**
- * Response helpers for the public-site JSON APIs (shapes from docs/contracts.md): private no-store for anything
+ * Response helpers for the public-site JSON APIs (shapes from the API contract): private no-store for anything
  * per-user, 400/401/402 bodies in the shared format, and a guard that turns a missing database into a clean 503.
  */
 import { hasDatabase } from "@/lib/db";

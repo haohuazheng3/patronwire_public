@@ -43,7 +43,7 @@ function describe(p: NonNullable<Awaited<ReturnType<typeof getBrand>>>): string 
   } else {
     parts.push(`${b.name} (${b.domain}) and creators.`);
   }
-  parts.push("Every podcast, newsletter and creator it paid, with evidence and dates, its open programs and where to pitch.");
+  parts.push("The podcasts and newsletters it paid, with evidence and dates, and its open programs.");
   return parts.join(" ");
 }
 
@@ -56,6 +56,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description: describe(p),
     path: `/brands/${p.brand.slug}`,
     indexable: p.indexable,
+    ownImage: true,
   });
 }
 

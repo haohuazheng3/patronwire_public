@@ -6,6 +6,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { SOURCE_CADENCE } from "@/content/site";
 import { EVENT_KINDS } from "@/lib/intel/taxonomy";
 import type { DealView, InboxFilter, InboxItem, InboxPage } from "@/lib/alerts/types";
 import { PendingLink } from "@/components/ui/PendingLink";
@@ -260,7 +261,7 @@ function Empty({ filter, hasRules, onRules }: { filter: InboxFilter; hasRules: b
       <h2 className="h2">No matches yet</h2>
       <p className="mx-auto mt-3 max-w-md text-ink-2">
         {hasRules
-          ? "Your rules and follows are set. Matches appear here as soon as we find a sponsorship, program or campaign that fits — we check every hour."
+          ? `Your rules and follows are set. Matches appear here as soon as we find a sponsorship, program or campaign that fits. ${SOURCE_CADENCE}`
           : "Tell PatronWire what to watch for: a niche, a platform, a kind of brand move, or a brand you want to pitch."}
       </p>
       <button type="button" className="btn btn-primary mt-6" onClick={onRules}>{hasRules ? "Review your rules" : "Create an alert rule"}</button>

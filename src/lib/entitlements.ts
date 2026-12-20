@@ -23,6 +23,25 @@ export interface Entitlements {
 }
 
 /**
+ * How long past the end of its paid period a subscription still marked live keeps granting the plan. The mirror
+ * only moves when Stripe tells us (webhooks) or the daily reconciliation reads it; if both fail, a subscription
+ * that ended would otherwise grant its plan forever. Stripe moves current_period_end forward at every renewal, even
+ * one whose payment is being retried (past_due), so a period that ended days ago means the row is stale, not that
+ * the person is in dunning. Three days covers a late renewal event and a missed daily reconciliation.
+ */
+export const LAPSE_GRACE_MS = 3 * 86_400_000;
+
+/** A row whose paid period ended more than LAPSE_GRACE_MS ago. An unknown period end is not judged. */
+export function lapsed(row: { currentPeriodEnd: Date | null }, now: number = Date.now()): boolean {
+  return row.currentPeriodEnd != null && row.currentPeriodEnd.getTime() + LAPSE_GRACE_MS < now;
+}
+
+/** The subscription that grants the plan right now, among rows with a live status: lapsed rows grant nothing. */
+export function grantingSubscription<T extends { plan: string; updatedAt: Date | null; currentPeriodEnd: Date | null }>(rows: readonly T[], now: number = Date.now()): T | null {
+  return pickLive(rows.filter((r) => !lapsed(r, now)));
+}
+
+/**
  * The subscription that grants the plan when a member somehow has more than one live: the highest plan, the newest
  * update breaking ties. Same rule as pickLiveSubscription in lib/billing/core.ts, which the billing panel uses, so
  * the panel and the limits never disagree.
@@ -52,7 +71,7 @@ export async function getEntitlements(userId: string): Promise<Entitlements> {
     .where(and(eq(schema.subscriptions.userId, userId), inArray(schema.subscriptions.status, [...LIVE_STATUSES])))
     .orderBy(desc(schema.subscriptions.updatedAt))
     .limit(10);
-  const sub = pickLive(rows);
+  const sub = grantingSubscription(rows);
   const [u] = await db().select({ trialEndsAt: schema.users.trialEndsAt }).from(schema.users).where(eq(schema.users.id, userId)).limit(1);
   const comp = u?.trialEndsAt && u.trialEndsAt.getTime() > Date.now() ? u.trialEndsAt : null;
   let plan: PlanId = sub && isPaidPlan(sub.plan) ? sub.plan : "free";

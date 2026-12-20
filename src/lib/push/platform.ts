@@ -1,6 +1,6 @@
 /**
  * Pure device detection shared by the browser (install guide, push setup) and the server (subscription rows, the
- * alert engine's channel decision). No DOM access here: callers pass what they know. Ported from PickupChecker.
+ * alert engine's channel decision). No DOM access here: callers pass what they know. Ported from a sibling product.
  */
 export type DevicePlatform = "ios" | "android" | "desktop" | "unknown";
 export type Browser = "safari" | "chrome" | "edge" | "firefox" | "samsung" | "other";
@@ -33,8 +33,7 @@ export function isInAppBrowser(ua: string): boolean {
 
 /**
  * A phone or tablet (iOS, Android) shows a push even while locked; a computer only while it is awake, so a member
- * whose only devices are computers also gets every alert by email (PickupChecker, 2026-11-18: a Mac member read the
- * quiet inbox as a broken account). `unknown` counts as a computer: an extra email beats a missed alert.
+ * whose only devices are computers also gets every alert by email. `unknown` counts as a computer: an extra email beats a missed alert.
  */
 export function hasMobileDevice(devices: { platform: string }[]): boolean {
   return devices.some((d) => d.platform === "ios" || d.platform === "android");
@@ -56,7 +55,7 @@ export interface PhoneSigns { platform: string; createdAt: Date; lastSentAt: Dat
  * however long ago; and when it is too new, or was never sent anything, to tell. No when pushes went out for a week
  * and none came back confirmed.
  *
- * Why (PickupChecker 2026-11-25): the push service answers 201 for a Home Screen app that was deleted or whose
+ * Why: the push service answers 201 for a Home Screen app that was deleted or whose
  * notifications were switched off in the system settings, so the row stays enabled and counts as "has a phone" while
  * nothing reaches the member. A phone that does receive pushes confirms them.
  */

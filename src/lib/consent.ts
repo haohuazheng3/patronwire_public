@@ -4,7 +4,7 @@
  * "Do not track me" turns it off. A Global Privacy Control signal counts as "Do not track me".
  *
  * Placing the visitor: the browser's IANA time zone, read on the device — no request, no IP lookup, no function call
- * (PickupChecker asked a /api/geo route; here that would be one Vercel invocation per new visitor). The mapping is
+ * The mapping is
  * deliberately wide: every Europe/* zone (including non-EU ones), the Atlantic islands of EU/EEA states, Cyprus,
  * Ceuta, Svalbard and the EU's overseas regions ask first; an unknown or generic zone (UTC, Etc/*) asks too.
  */

@@ -4,24 +4,23 @@ import { EVENT_KINDS } from "@/lib/intel/taxonomy";
 import { PLANS } from "@/lib/plans";
 import { PUBLIC_DELAY_DAYS } from "@/lib/readmodel/types";
 import { historyText } from "@/lib/billing/compare";
-import { NICHE_AND_SIZE, PUBLIC_EVENT_COPY, SIZE_SOURCES } from "@/content/size";
+import { PUBLIC_EVENT_COPY, SIZE_SOURCES } from "@/content/size";
+import { SOURCE_CADENCE, TRIAL_DAYS } from "@/content/site";
 import { pageMeta, signInHref } from "@/lib/seo/meta";
 import { Breadcrumbs } from "@/components/public/Breadcrumbs";
 import { Icon } from "@/components/public/Icon";
 
-export const revalidate = 86400;
-
 export const metadata: Metadata = pageMeta({
   title: "How PatronWire works — from public evidence to an alert on your phone",
-  description: `PatronWire reads podcast show notes, newsletter archives and brand program pages every hour, ties each sponsorship to the right brand, and alerts you to ${NICHE_AND_SIZE}.`,
+  description: "How PatronWire reads public podcast and newsletter feeds and brand program pages, ties each sponsorship to the right brand, and alerts you about your niche.",
   path: "/how-it-works",
 });
 
 const STEPS: { icon: "search" | "link" | "bell"; title: string; body: string }[] = [
   {
     icon: "search",
-    title: "We read the public record, every hour",
-    body: "Podcast show notes, newsletter sponsor blocks, brands' own creator and affiliate program pages, pay-per-view campaign listings and creator-marketing job posts. Politely, within robots.txt.",
+    title: "We read the public record, on a schedule",
+    body: `Podcast show notes, newsletter sponsor blocks, brands' own creator and affiliate program pages, pay-per-view campaign listings and creator-marketing job posts. ${SOURCE_CADENCE} Politely, within robots.txt.`,
   },
   {
     icon: "link",
@@ -97,9 +96,16 @@ export default function HowItWorksPage() {
               As push notifications (install PatronWire to your home screen, no app store needed), with email as the backup and a digest on your schedule.
             </p>
           </div>
+          <div className="pane p-6 sm:p-8">
+            <h2 className="h3">How fresh the data is</h2>
+            <p className="mt-3 text-[.95rem] leading-relaxed text-ink-2">
+              {SOURCE_CADENCE} Within the hourly runs a feed is re-read as often as it publishes — every few hours for a daily show, about once a day for a weekly one — so a new sponsorship reaches us hours after it is published, not minutes. Alerts go out in the same hourly run that finds it.{" "}
+              <PendingLink href="/methodology#cadence" className="font-medium text-ink underline decoration-line-2 underline-offset-4">The schedule for each source</PendingLink>
+            </p>
+          </div>
           <div className="pane-2 flex flex-col items-start gap-3 p-6 sm:p-8">
             <p className="font-semibold text-ink">Try it with your niche</p>
-            <p className="text-sm text-ink-2">Free plan forever; new accounts get 7 days of Pro, no card.</p>
+            <p className="text-sm text-ink-2">Free plan forever; new accounts get {TRIAL_DAYS} days of Pro, no card.</p>
             <div className="flex flex-wrap gap-2">
               <a href={signInHref("/dashboard")} className="btn btn-primary">Start free</a>
               <PendingLink href="/methodology" className="btn btn-ghost">Read the methodology</PendingLink>

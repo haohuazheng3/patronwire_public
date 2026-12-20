@@ -107,6 +107,9 @@ export async function checkPrograms(ctx: StageContext, f: Fetcher): Promise<void
       const res = await f.fetch(p.url, { accept: "text/html", timeoutMs: 20_000, maxBytes: 3 * 1024 * 1024 });
       if (res.error === "deadline") return;
       const jitter = Math.round(Math.random() * 4 * 3_600_000);
+      // A page that was read is due again before the next daily run, not after it: this stage runs once a day, so
+      // "a day and a bit" would mean every other day. 18–20 hours keeps every healthy page on a daily check.
+      const nextDaily = () => new Date(Date.now() + 20 * 3_600_000 - Math.round(jitter / 2));
       if (!res.ok || !res.text) {
         bump(ctx.stats, res.robotsBlocked ? "robotsBlocked" : "errors");
         const failCount = p.failCount + 1;
@@ -125,7 +128,7 @@ export async function checkPrograms(ctx: StageContext, f: Fetcher): Promise<void
       const { text } = mainText(page);
       const hash = contentHash(text);
       if (hash === p.contentHash) {
-        await db().update(schema.creatorPrograms).set({ lastCheckedAt: now, failCount: 0, nextCheckAt: new Date(Date.now() + DAY + jitter) }).where(eq(schema.creatorPrograms.id, p.id));
+        await db().update(schema.creatorPrograms).set({ lastCheckedAt: now, failCount: 0, nextCheckAt: nextDaily() }).where(eq(schema.creatorPrograms.id, p.id));
         return;
       }
       const terms = extractTerms(page, res.finalUrl || p.url);
@@ -134,7 +137,7 @@ export async function checkPrograms(ctx: StageContext, f: Fetcher): Promise<void
       // change from the stored 13 (and the change record shows what the row will hold).
       const asStored = storedTerms(terms, cols);
       const changed = p.contentHash ? diffTerms(p as unknown as Record<string, unknown>, asStored) : [];
-      const set: Partial<ProgramRow> = { contentHash: hash, lastCheckedAt: now, failCount: 0, nextCheckAt: new Date(Date.now() + DAY + jitter) };
+      const set: Partial<ProgramRow> = { contentHash: hash, lastCheckedAt: now, failCount: 0, nextCheckAt: nextDaily() };
       // Only overwrite fields the page states now (a redesign that drops a figure does not erase it).
       for (const [k, v] of Object.entries(cols)) if (v !== null && v !== undefined && !(k === "payModel" && v === "unknown")) (set as Record<string, unknown>)[k] = v;
       if (terms.contactEmail && !p.contactEmail) set.contactEmail = terms.contactEmail;
@@ -317,7 +320,7 @@ export async function discoverPrograms(ctx: StageContext, f: Fetcher): Promise<v
             confidence: verdict.confident ? 75 : 50,
             contentHash: contentHash(text),
             lastCheckedAt: new Date(),
-            nextCheckAt: new Date(Date.now() + DAY),
+            nextCheckAt: new Date(Date.now() + 20 * 3_600_000), // due at the next daily run
           })
           .onConflictDoNothing()
           .returning();

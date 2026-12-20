@@ -3,7 +3,7 @@
  * "Notifications on this device": says exactly where the member is (installed? signed in? allowed?) and offers the
  * one action that moves them forward. `elsewhere` names another device of the account that already gets alerts, so
  * a browser that cannot (Safari on iPhone before Add to Home Screen) says so instead of walking through a setup the
- * member already did. Ported from PickupChecker.
+ * member already did. Ported from a sibling product.
  */
 import "./install.css";
 import type { ReactNode } from "react";

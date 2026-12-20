@@ -4,8 +4,7 @@ import { z } from "zod";
 import { ensureUser, sessionUser, unauthorized } from "@/lib/auth";
 import { db, schema } from "@/lib/db";
 import { logOps } from "@/lib/ops";
-import { clientIp, rateLimit } from "@/lib/rate-limit";
-import { MemoryLimiter } from "@/lib/admin/clientErrors";
+import { rateLimit } from "@/lib/rate-limit";
 import { badRequest, json, readJson, serverError, tooMany, zodDetail } from "@/lib/alerts/http";
 import { toDeviceView } from "@/lib/alerts/member";
 import { decideSubscribeWrite, isPushServiceEndpoint } from "@/lib/push/policy";
@@ -16,9 +15,6 @@ export const dynamic = "force-dynamic";
 const ps = schema.pushSubscriptions;
 /** https at a known Web Push service only (lib/push/policy.ts isPushServiceEndpoint): never an arbitrary host. */
 const Endpoint = z.string().url().max(2048).refine(isPushServiceEndpoint, "not a Web Push service endpoint");
-/** Signed-out rotation reports (the service worker has no session): limited in memory, so they cost Neon no write. */
-const anonLimiter = new MemoryLimiter(60, 3_600_000);
-
 const Body = z.object({
   endpoint: Endpoint,
   keys: z.object({ p256dh: z.string().min(80).max(200), auth: z.string().min(16).max(64) }),
@@ -49,13 +45,16 @@ export async function GET() {
 }
 
 /**
- * Save (or re-link) a browser's push subscription (docs/contracts.md).
- *  - Signed in: upsert for this member. An endpoint that belongs to another account answers 409 {code:"owned"}; the
- *    page then unsubscribes and subscribes again, which mints a fresh endpoint.
- *  - No session but `oldEndpoint` names a row we have: the service worker reporting a rotation (it has no cookies).
- *    Knowing the old endpoint proves ownership, so that row is rewritten in place.
- *  - No session and no `oldEndpoint`: 401 before anything touches Neon (PwaBoot runs on public pages, so a browser
- *    whose session ended must not wake the database).
+ * Save (or re-link) a browser's push subscription for the signed-in member (the API contract).
+ *  - No session: 401 before anything touches Neon. PwaBoot runs on public pages and the service worker reports
+ *    rotations with whatever cookies it has, so a signed-out browser must never wake the database from here. A
+ *    rotation the worker could not report is picked up the next time the member opens the app: the page posts the
+ *    new endpoint with the one the server last stored as `oldEndpoint` (lib/push/client.ts syncSubscription); until
+ *    then the worker has the dead endpoint's row removed (POST /api/push/unsubscribe), so alerts go by email.
+ *  - An endpoint that belongs to another account answers 409 {code:"owned"}; the page then unsubscribes and
+ *    subscribes again, which mints a fresh endpoint.
+ *  - `oldEndpoint` names the row this browser had before (a rotation, a renewal): that row is rewritten in place, so
+ *    its id and history survive.
  * The service worker does not know the device (it sends platform "unknown"): the row keeps the platform, standalone
  * flag and user agent it had, which the alert engine's channel choice depends on.
  */
@@ -63,26 +62,21 @@ export async function POST(req: Request) {
   // Cheap checks first, no database: the body, then the Clerk session (ensureUser writes only for a signed-in member).
   const parsed = Body.safeParse(await readJson(req));
   const u = await ensureUser();
-  const rotation = parsed.success && parsed.data.oldEndpoint && parsed.data.oldEndpoint !== parsed.data.endpoint ? parsed.data.oldEndpoint : null;
-  if (!u) {
-    if (!rotation) return unauthorized();
-    if (!anonLimiter.allow(`push-ip:${clientIp(req)}`)) return tooMany();
-  }
+  if (!u) return unauthorized();
   if (!parsed.success) return badRequest(zodDetail(parsed.error));
-  if (u && !(await rateLimit(`push:${u.id}`, 30, 3_600_000))) return tooMany();
+  if (!(await rateLimit(`push:${u.id}`, 30, 3_600_000))) return tooMany();
   const b = parsed.data;
   try {
     const d = db();
     const now = new Date();
-    const oldEndpoint = rotation;
+    const oldEndpoint = b.oldEndpoint && b.oldEndpoint !== b.endpoint ? b.oldEndpoint : null;
     const [existing, oldRow] = await Promise.all([
       d.select({ id: ps.id, userId: ps.userId }).from(ps).where(eq(ps.endpoint, b.endpoint)).limit(1).then((r) => r[0] ?? null),
       oldEndpoint
         ? d.select({ id: ps.id, userId: ps.userId, platform: ps.platform, standalone: ps.standalone, userAgent: ps.userAgent }).from(ps).where(eq(ps.endpoint, oldEndpoint)).limit(1).then((r) => r[0] ?? null)
         : Promise.resolve(null),
     ]);
-    const decision = decideSubscribeWrite({ sessionUserId: u?.id ?? null, existingUserId: existing?.userId ?? null, oldRowUserId: oldRow?.userId ?? null });
-    if (decision.kind === "unauthorized") return unauthorized();
+    const decision = decideSubscribeWrite({ sessionUserId: u.id, existingUserId: existing?.userId ?? null, oldRowUserId: oldRow?.userId ?? null });
     if (decision.kind === "conflict") return json({ error: "owned", code: "owned" }, 409);
 
     // What the device is: from the page; from the old row when the service worker reports a rotation ("unknown");
@@ -99,7 +93,7 @@ export async function POST(req: Request) {
     // A rotation with no clash on the new endpoint: rewrite the old row so its id and history survive.
     if (oldRow && !existing && !decision.dropOld) {
       await d.update(ps).set({ ...fields, endpoint: b.endpoint, userId: decision.userId }).where(eq(ps.id, oldRow.id));
-      await logOps("web", "info", "push endpoint rotated", { subscriptionId: oldRow.id, platform: device?.platform ?? b.platform, viaSession: Boolean(u) });
+      await logOps("web", "info", "push endpoint rotated", { subscriptionId: oldRow.id, platform: device?.platform ?? b.platform });
       return json({ id: oldRow.id, rotated: true });
     }
     if (oldRow && (existing || decision.dropOld)) await d.delete(ps).where(eq(ps.id, oldRow.id));

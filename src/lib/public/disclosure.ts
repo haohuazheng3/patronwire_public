@@ -2,7 +2,7 @@
  * "Disclosed" vs "inferred", from what the detector actually saw (SponsorshipRow.signals), not from the confidence
  * score alone. A tracked paid-UTM link plus a promo code can score above the public threshold without the creator
  * writing a word of disclosure; calling that a disclosed "Paid sponsorship" would state something about a named
- * creator that the evidence doesn't show (CLAUDE.md red line 7: only "disclosed" or "inferred").
+ * creator that the evidence doesn't show (internal notes red line 7: only "disclosed" or "inferred").
  *
  * Written-disclosure signals (lib/intel/detect.ts): a sponsor section header ("Sponsors:", "Presented by"), a
  * disclosure phrase ("sponsored by", "brought to you by"), a sponsor named in the title, a sponsor chapter marker,

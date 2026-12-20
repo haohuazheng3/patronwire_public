@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import { PAID_PLANS, PLANS, PLAN_ORDER, REFUND_DAYS, type PlanId } from "@/lib/plans";
 import { REVERSE_TRIAL_DAYS } from "@/lib/plans";
 import { CATEGORY_SENTENCE } from "@/lib/seo/siteLd";
+import { socialMeta } from "@/lib/seo/meta";
 import { monthsFree } from "@/lib/billing/change";
 import { pricingFaq } from "@/lib/billing/faq";
 import { faqLd, ldJson, productLd } from "@/lib/billing/ld";
+import { pricesUpdatedLine } from "@/lib/billing/updated";
 import { PendingLink } from "@/components/ui/PendingLink";
 import { PricingProvider } from "@/components/billing/PricingContext";
 import { PricingIntents } from "@/components/billing/PricingIntents";
@@ -12,21 +14,25 @@ import { IntervalToggle } from "@/components/billing/IntervalToggle";
 import { PriceTag } from "@/components/billing/PriceTag";
 import { PlanButton } from "@/components/billing/PlanButton";
 import { CompareTable } from "@/components/billing/CompareTable";
+import { PromoNote } from "@/components/billing/PromoNote";
 
 /*
  * Public and static: rendered at build, never touches the database. Everything about the visitor (signed in, their
- * plan, ?plan=…&interval=… after signing in, ?canceled=1 from Stripe) is read in the browser by the client islands.
+ * plan, ?plan=…&interval=… after signing in, ?canceled=1 from Stripe, ?promo=CODE from a promotion link) is read in
+ * the browser by the client islands.
  */
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://patronwire.com";
 const SAVE = Math.max(...PAID_PLANS.map(monthsFree));
 const PAID_LINE = PAID_PLANS.map((p) => `${PLANS[p].name} $${PLANS[p].monthly}`).join(", ");
 
+const DESCRIPTION = `PatronWire is free to start. Paid plans: ${PAID_LINE} a month, or ${SAVE} months free yearly. New accounts get Pro free for ${REVERSE_TRIAL_DAYS} days, no card.`;
+
 export const metadata: Metadata = {
   title: "Pricing",
-  description: `PatronWire is free to start. Paid plans: ${PAID_LINE} a month, or ${SAVE} months free yearly. Every new account gets Pro free for ${REVERSE_TRIAL_DAYS} days, no card. Cancel anytime.`,
+  description: DESCRIPTION,
   alternates: { canonical: "/pricing" },
-  openGraph: { title: "PatronWire pricing", url: "/pricing" },
+  ...socialMeta({ title: "PatronWire pricing", description: DESCRIPTION, path: "/pricing" }),
 };
 
 const CHECK = (
@@ -87,6 +93,7 @@ export default function PricingPage() {
             Every new account gets Pro free for {REVERSE_TRIAL_DAYS} days, no card needed. After that you stay on Free unless you choose a plan. Prices in US dollars; cancel anytime.
           </p>
           <IntervalToggle className="mt-7" />
+          <PromoNote className="mt-4" />
         </div>
       </section>
 
@@ -96,6 +103,8 @@ export default function PricingPage() {
             <PlanCard key={p} plan={p} />
           ))}
         </div>
+        {/* Plain text in the server HTML: crawlers and assistants read when these prices were last checked. */}
+        <p className="mt-4 px-1 text-center text-sm text-ink-3">{pricesUpdatedLine()}</p>
       </section>
 
       <section className="container-site mt-14" aria-labelledby="trial-title">

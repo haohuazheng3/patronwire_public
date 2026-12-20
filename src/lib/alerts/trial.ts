@@ -1,7 +1,8 @@
 /**
  * TRIAL NOTICE: about a day before the reverse trial (or complimentary Pro) ends, one email to members without a
  * paid plan. Claimed by a conditional update of users.trial_notice_at first (so two cycles never send it twice) and
- * released again if the send fails.
+ * released again if the send fails. A release that fails is filed on its own (writeback.ts): the member then gets no
+ * notice, which must not pass for a mail error.
  */
 import { and, eq, gt, isNull, lte } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
@@ -11,6 +12,7 @@ import { sendEmail } from "@/lib/mail/send";
 import { trialEndingEmail } from "@/lib/mail/templates/trialEnding";
 import { entitlementsFor, type EntitlementCache } from "./match";
 import { unsubscribeLinks } from "./unsubscribe";
+import { writeBack } from "./writeback";
 
 const { users: u } = schema;
 const NOTICE_BEFORE_MS = 24 * 3600 * 1000;
@@ -53,7 +55,9 @@ export async function sendTrialNotices(opts: { deadline: number; cache: Entitlem
         }));
         stats.sent++;
       } catch (e) {
-        await d.update(u).set({ trialNoticeAt: null }).where(eq(u.id, user.id));
+        // Not sent: the claim goes back so the next cycle tries again. Retried and filed by itself, so a failure here
+        // neither hides the mail error thrown below nor goes unnoticed.
+        await writeBack("trial notice not sent and its claim not released", () => d.update(u).set({ trialNoticeAt: null }).where(eq(u.id, user.id)), { route: "alerts/trial", sample: { userId: user.id } });
         throw e;
       }
     } catch (e) {

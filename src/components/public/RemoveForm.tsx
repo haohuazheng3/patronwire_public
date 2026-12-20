@@ -1,6 +1,6 @@
 "use client";
 /**
- * Removal / opt-out request → POST /api/remove {url, email, relation, reason, website} (docs/contracts.md).
+ * Removal / opt-out request → POST /api/remove {url, email, relation, reason, website} (the API contract).
  * `?url=` pre-fills the page to remove (creator pages link here). Processed within 7 days.
  */
 import { Suspense, useState } from "react";

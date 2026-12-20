@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import { PendingLink } from "@/components/ui/PendingLink";
-import { CATEGORY_SENTENCE } from "@/lib/seo/siteLd";
+import { BRAND_ONE_LINER, BRAND_SHORT } from "@/content/brand";
 import { pageMeta, signInHref } from "@/lib/seo/meta";
 import { getHome } from "@/lib/public/data";
 import { buildNotice } from "@/lib/public/notice";
 import { categoryName, fmtInt } from "@/lib/public/format";
 import { CATEGORIES } from "@/lib/intel/taxonomy";
 import { PUBLIC_DELAY_DAYS } from "@/lib/readmodel/types";
-import { GENERAL_FAQ } from "@/content/faq";
-import { NICHE_AND_SIZE } from "@/content/size";
+import { HOME_FAQ } from "@/content/faq";
+import { PRICE_FROM, TRIAL_DAYS } from "@/content/site";
 import { HomeWire } from "@/components/public/HomeWire";
 import { StatStrip } from "@/components/public/StatStrip";
 import { BrandRow } from "@/components/public/BrandCard";
@@ -26,16 +26,16 @@ export const revalidate = 3600;
 export const metadata: Metadata = pageMeta({
   title: "PatronWire — see which brands sponsor creators like you",
   absoluteTitle: true,
-  description:
-    `Which brands sponsor podcasts, newsletters and creators like you — with the public evidence — and alerts about ${NICHE_AND_SIZE}. Free plan; paid from $10 a month.`,
+  description: BRAND_SHORT,
   path: "/",
+  ownImage: true,
 });
 
 const STEPS = [
   {
     n: "01",
     title: "We read the public record",
-    body: "Every hour: podcast show notes, newsletter archives, brands' own creator-program pages and pay-per-view campaign listings. Only public sources, each one linked.",
+    body: "Podcast show notes, newsletter archives and pay-per-view campaign listings in hourly runs; brands' own creator-program pages in a daily run. Only public sources, each one linked.",
     icon: "search",
   },
   {
@@ -47,7 +47,7 @@ const STEPS = [
   {
     n: "03",
     title: "You hear about it first",
-    body: "Follow brands, or save a rule like “AI tools sponsoring podcasts”. Push to your phone, email as the fallback — the day it happens, not a week later.",
+    body: "Follow brands, or save a rule like “AI tools sponsoring podcasts”. Push to your phone, email as the fallback — the day we find it, not a week later.",
     icon: "bell",
   },
 ] as const;
@@ -72,7 +72,7 @@ export default async function Home() {
               See which brands sponsor <em className="serif-em">creators like you</em>
               <span className="mt-3 block text-[0.52em] leading-[1.08] text-ink-2">— and get alerted the day they start.</span>
             </h1>
-            <p className="lede mt-6 max-w-xl">{CATEGORY_SENTENCE}</p>
+            <p className="lede mt-6 max-w-xl">{BRAND_ONE_LINER}</p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <a href={signInHref("/dashboard")} className="btn btn-primary btn-lg">
                 Start free
@@ -81,7 +81,7 @@ export default async function Home() {
                 Browse brands
               </PendingLink>
             </div>
-            <p className="mt-4 text-sm text-ink-3">Free plan forever · paid plans from $10/month · new accounts get 7 days of Pro, no card</p>
+            <p className="mt-4 text-sm text-ink-3">Free plan forever · paid plans from ${PRICE_FROM}/month · new accounts get {TRIAL_DAYS} days of Pro, no card</p>
           </div>
           <HomeWire rows={home?.recent ?? []} />
         </div>
@@ -231,7 +231,7 @@ export default async function Home() {
           <PhoneNotice
             notice={notice}
             example={notice.example}
-            caption={notice.example ? "Example alert — real alerts use real sponsorships." : "Built from a real sponsorship on the public feed. Alerts arrive without the 7-day delay on paid plans."}
+            caption={notice.example ? "Example alert — real alerts use real sponsorships." : `Built from a real sponsorship on the public feed. Alerts arrive without the ${PUBLIC_DELAY_DAYS}-day delay on paid plans.`}
           />
         </div>
       </section>
@@ -244,7 +244,7 @@ export default async function Home() {
 
       {/* ------------------------------------------------------------ faq */}
       <section>
-        <Faq items={GENERAL_FAQ.slice(0, 4)} withLd={false} title="Questions creators ask first" id="home-faq" />
+        <Faq items={HOME_FAQ} withLd={false} title="Questions creators ask first" id="home-faq" />
         <p className="mt-3 px-1 text-sm text-ink-3">
           More in the <PendingLink href="/faq" className="font-medium text-ink underline decoration-line-2 underline-offset-4">FAQ</PendingLink> and the{" "}
           <PendingLink href="/methodology" className="font-medium text-ink underline decoration-line-2 underline-offset-4">methodology</PendingLink>.
@@ -257,7 +257,7 @@ export default async function Home() {
         <h2 className="display text-balance text-[clamp(2.2rem,5vw,3.8rem)]">
           The next brand to sponsor a creator like you <em className="serif-em">is already on the wire.</em>
         </h2>
-        <p className="lede mx-auto mt-4 max-w-xl">Free forever for the weekly digest. Paid plans from $10 a month for live data and instant alerts.</p>
+        <p className="lede mx-auto mt-4 max-w-xl">Free forever for the weekly digest. Paid plans from ${PRICE_FROM} a month for live data and instant alerts.</p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <a href={signInHref("/dashboard")} className="btn btn-primary btn-lg">Start free</a>
           <PendingLink href="/pricing" className="btn btn-ghost btn-lg">See plans</PendingLink>

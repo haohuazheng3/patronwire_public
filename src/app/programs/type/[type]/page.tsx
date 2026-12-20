@@ -3,10 +3,11 @@ import { notFound } from "next/navigation";
 import { PROGRAM_TYPES } from "@/lib/intel/taxonomy";
 import { getPrograms } from "@/lib/public/data";
 import { hasProgramFilters, parseProgramFilters, programMatchesType, type SearchParams } from "@/lib/public/filters";
-import { pageRobots } from "@/lib/seo/meta";
+import { clampDescription, pageRobots, socialMeta } from "@/lib/seo/meta";
 import { ProgramsDirectory } from "@/components/public/ProgramsDirectory";
 
-export const revalidate = 3600;
+// No `revalidate`: the page reads searchParams (filters, paging), so it renders per request. It reads only the
+// object-store snapshot through the data cache, never the database.
 
 type Props = { params: Promise<{ type: string }>; searchParams: Promise<SearchParams> };
 
@@ -27,10 +28,10 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const index = await getPrograms();
   const n = index?.programs.filter((p) => programMatchesType(p, t.slug) && p.status === "open").length ?? 0;
   const title = `${t.name} for creators`;
-  const description = `${BLURB[t.slug] ?? ""} ${n > 0 ? `${n} open now, ` : ""}with every term sourced and dated.`.trim();
+  const description = clampDescription(`${BLURB[t.slug] ?? ""} ${n > 0 ? `${n} open now, ` : ""}with every term sourced and dated.`);
   const robots = pageRobots(n > 0 && !hasProgramFilters(f) && f.page === 1);
   const path = `/programs/type/${t.slug}`;
-  return { title, description, alternates: { canonical: path }, openGraph: { title, description, url: path }, ...(robots ? { robots } : {}) };
+  return { title, description, alternates: { canonical: path }, ...socialMeta({ title, description, path }), ...(robots ? { robots } : {}) };
 }
 
 export default async function Page({ params, searchParams }: Props) {

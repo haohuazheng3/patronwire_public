@@ -43,7 +43,7 @@ const withClerk = clerkMiddleware(async (auth, req) => {
  * AI crawlers never run JavaScript, so fw.js cannot see them. When one requests a page, the hit is posted to
  * FlowGlance after the response is on its way; a failed post is dropped. People never trigger this.
  */
-const FW_SITE_KEY = process.env.NEXT_PUBLIC_FLOWGLANCE_KEY;
+const FW_SITE_KEY = process.env.NEXT_PUBLIC_FLOWGLANCE_KEY?.trim();
 const FW_AI_CRAWLER = /ChatGPT-User|OAI-SearchBot|OAI-AdsBot|GPTBot|Claude-User|Claude-SearchBot|ClaudeBot|anthropic-ai|Perplexity-User|PerplexityBot|MistralAI-User|meta-externalfetcher|meta-externalagent|Meta-ExternalFetcher|Meta-ExternalAgent|FacebookBot|Google-NotebookLM|Google-CloudVertexBot|DuckAssistBot|Applebot\/|YouBot|Amazonbot|CCBot|Bytespider|cohere-ai|cohere-training-data-crawler|AI2Bot|Diffbot|PanguBot|Timpibot|omgili/i;
 const FW_BEACON_HEADERS = ["host", "signature-agent", "signature-input", "signature", "sec-fetch-dest", "sec-purpose", "next-router-prefetch", "rsc"];
 const FW_NOT_A_PAGE = /^\/(?:api|_next|_vercel)(?:\/|$)|\.(?:js|mjs|css|map|png|jpe?g|gif|svg|ico|webp|avif|woff2?|ttf|otf|mp4|webm)$/i;
@@ -83,7 +83,7 @@ function reportAiCrawler(req: NextRequest, event: NextFetchEvent): boolean {
  * gates and follow buttons are client components — so they skip the middleware entirely (one fewer function
  * invocation per page view). /api/health and the CDN-cached endpoints stay out too.
  */
-const NEEDS_CLERK = /^\/(?:dashboard|checkout|admin)(?:\/|$)|^\/api\/(?!version(?:\/|$)|websub\/|health(?:\/|$))/;
+const NEEDS_CLERK = /^\/(?:dashboard|checkout|admin)(?:\/|$)|^\/api\/(?!version(?:\/|$)|websub\/|health(?:\/|$)|ratelimit-test(?:\/|$))/;
 
 export default function proxy(req: NextRequest, event: NextFetchEvent) {
   const path = req.nextUrl.pathname;
@@ -102,7 +102,7 @@ export const config = {
     "/checkout/:path*",
     "/admin",
     "/admin/:path*",
-    "/(api(?!/(?:version|websub/|health)))(.*)",
+    "/(api(?!/(?:version|websub/|health|ratelimit-test)))(.*)",
     "/:doc(seo|account|claude|gsc|agents|nofollow).md",
     { source: "/((?!_next/|_vercel/|api/|.*\\.(?:js|mjs|css|map|png|jpe?g|gif|svg|ico|webp|avif|woff2?|ttf|otf|mp4|webm)$).*)", has: [{ type: "header", key: "user-agent", value: ".*(ChatGPT-User|OAI-SearchBot|OAI-AdsBot|GPTBot|Claude-User|Claude-SearchBot|ClaudeBot|anthropic-ai|Perplexity-User|PerplexityBot|MistralAI-User|meta-externalfetcher|meta-externalagent|Meta-ExternalFetcher|Meta-ExternalAgent|FacebookBot|Google-NotebookLM|Google-CloudVertexBot|DuckAssistBot|Applebot/|YouBot|Amazonbot|CCBot|Bytespider|cohere-ai|cohere-training-data-crawler|AI2Bot|Diffbot|PanguBot|Timpibot|omgili).*" }] },
     { source: "/((?!_next/|_vercel/|api/|.*\\.(?:js|mjs|css|map|png|jpe?g|gif|svg|ico|webp|avif|woff2?|ttf|otf|mp4|webm)$).*)", has: [{ type: "header", key: "signature-agent" }] },

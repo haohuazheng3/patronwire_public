@@ -1,5 +1,5 @@
 /**
- * Error reports that anonymous traffic can trigger never write Neon (CLAUDE.md rule 1: public traffic never touches
+ * Error reports that anonymous traffic can trigger never write Neon (internal notes rule 1: public traffic never touches
  * the database). Browser reports (/api/errors) and server request errors (instrumentation.ts onRequestError — public
  * page renders included) are grouped in memory per server instance, by the same fingerprint error_groups uses, and
  * written to the object store in batches: one small file per flush under ops/errors/pending/. However hard a bot

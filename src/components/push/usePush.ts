@@ -1,7 +1,7 @@
 "use client";
 /**
  * One state machine for "can this device get notifications, and are they on?", shared by the dashboard's Settings,
- * onboarding and the /install guide. Ported from PickupChecker.
+ * onboarding and the /install guide. Ported from a sibling product.
  *
  * Self-healing on every evaluate (page load, tab becomes visible, app comes to the foreground):
  *  - permission granted but no subscription → subscribe again silently (storage cleared, app re-added)

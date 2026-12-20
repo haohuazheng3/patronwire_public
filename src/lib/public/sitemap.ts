@@ -134,6 +134,19 @@ export function partEntries(part: PartId, sm: SitemapIndex | null, abs: (p: stri
   return sm.brands.slice(i * SITEMAP_CHUNK, (i + 1) * SITEMAP_CHUNK).map((b) => e(`/brands/${b.slug}`, b.lastmod));
 }
 
+/** A urlset that lists at least one URL. The blog's sitemap is an empty urlset until the first post is published. */
+export function listsUrls(urlsetXml: string): boolean {
+  return /<url>\s*<loc>[^<]+<\/loc>/.test(urlsetXml);
+}
+
+/**
+ * The files the sitemap index names: every part, and the blog's sitemap only once it has a URL to list. An index
+ * entry that leads to an empty urlset is a sitemap with nothing in it, which search consoles report as a problem.
+ */
+export function indexEntries(parts: UrlEntry[], blog: { loc: string; listed: boolean; lastmod?: string | null }): UrlEntry[] {
+  return blog.listed ? [...parts, { loc: blog.loc, lastmod: day(blog.lastmod) }] : parts;
+}
+
 /** lastmod of a part file: the newest entry it lists (or the snapshot time). */
 export function partLastmod(entries: UrlEntry[], fallback: string | null): string | null {
   let best: string | null = null;

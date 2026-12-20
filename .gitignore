@@ -65,5 +65,5 @@ infra/workers/mail/node_modules/
 
 # local object store fallback (lib/readmodel/store.ts) and scratch data
 /.data/
-# lock files are not committed (project rule); versions are pinned in package.json where it matters
-package-lock.json
+# package-lock.json IS committed (root and each worker): CI installs with `npm ci`, which needs it, and it is what
+# makes a build reproducible. Never add it back here.

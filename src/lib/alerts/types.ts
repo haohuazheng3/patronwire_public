@@ -55,6 +55,18 @@ export interface InboxPage {
   unseen: number;
 }
 
+/** A rule's webhook as the dashboard sees it. The URL itself is never sent back: its path is a secret. */
+export interface RuleWebhookView {
+  host: string;
+  /** Host and the last characters of the URL, to tell two webhooks apart: "hooks.slack.com/…a1B2". */
+  hint: string;
+  kind: "slack" | "discord" | "generic";
+  /** The member's plan delivers webhooks now (a rule keeps its webhook through a downgrade; it waits). */
+  active: boolean;
+  /** The latest delivery of an alert to it. */
+  last: { status: "sent" | "failed" | "skipped"; at: string; error: string | null } | null;
+}
+
 export interface RuleView {
   id: string;
   name: string;
@@ -65,6 +77,8 @@ export interface RuleView {
   effective: boolean;
   lastMatchedAt: string | null;
   createdAt: string;
+  /** Slack / Discord / webhook delivery of this rule's alerts, when one is set. */
+  webhook: RuleWebhookView | null;
 }
 
 export interface FollowView {
@@ -163,6 +177,10 @@ export interface LimitsView {
   creatorFollows: number | null;
   outlets: number | null;
   deals: number | null;
+  /** CSV exports a month (0 = not on this plan). */
+  exports: number;
+  /** Slack / Discord / webhook delivery of rule alerts. */
+  webhooks: boolean;
 }
 
 export interface UsageView {
@@ -171,6 +189,8 @@ export interface UsageView {
   creatorFollows: number;
   outlets: number;
   deals: number;
+  /** CSV exports used this month (the limit is the plan's exportsPerMonth). */
+  exports: number;
 }
 
 export interface PlanView {

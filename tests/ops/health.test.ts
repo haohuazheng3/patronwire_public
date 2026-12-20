@@ -1,7 +1,21 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
-import { CYCLE_LIMITS_MIN, RECOMMENDED_ENV, REQUIRED_ENV, cycleStates, cyclesCheck, isSet, missingEnv, missingRecommended } from "@/lib/admin/health";
+import {
+  CYCLE_LIMITS_MIN,
+  ERROR_SUMMARY_MAX,
+  RECOMMENDED_ENV,
+  REQUIRED_ENV,
+  STRIPE_KEY_ENV,
+  cycleStates,
+  cyclesCheck,
+  errorsCheck,
+  isSet,
+  missingEnv,
+  missingRecommended,
+  stripeCheck,
+  stripeMode,
+} from "@/lib/admin/health";
 
 const NOW = Date.parse("2026-12-19T12:00:00Z");
 const ago = (min: number) => new Date(NOW - min * 60_000).toISOString();
@@ -35,9 +49,82 @@ describe("recommended env (warned, never failing)", () => {
     expect(REQUIRED_ENV).not.toContain("UNSUBSCRIBE_SECRET");
   });
 
-  it(".env.example documents every required and recommended name", () => {
+  it(".env.example documents every required and recommended name (one name of an either-or requirement is enough)", () => {
     const example = readFileSync(join(process.cwd(), ".env.example"), "utf8");
-    for (const n of [...REQUIRED_ENV, ...Object.keys(RECOMMENDED_ENV)]) expect(example, n).toMatch(new RegExp(`^${n}=`, "m"));
+    for (const n of [...REQUIRED_ENV, ...Object.keys(RECOMMENDED_ENV)]) {
+      expect(n.split("|").some((alt) => new RegExp(`^${alt}=`, "m").test(example)), n).toBe(true);
+    }
+  });
+});
+
+describe("the Stripe key may live under either name", () => {
+  it("the requirement is met by STRIPE_ORG_API or STRIPE_SECRET_KEY, and reported once when both are missing", () => {
+    expect(STRIPE_KEY_ENV).toEqual(["STRIPE_ORG_API", "STRIPE_SECRET_KEY"]);
+    const req = REQUIRED_ENV.filter((n) => n.includes("STRIPE") && n !== "STRIPE_WEBHOOK_SECRET");
+    expect(req).toEqual(["STRIPE_ORG_API|STRIPE_SECRET_KEY"]);
+    expect(missingEnv(req, (n) => ({ STRIPE_ORG_API: "sk_org_live_x" })[n])).toEqual([]);
+    expect(missingEnv(req, (n) => ({ STRIPE_SECRET_KEY: "sk_live_x" })[n])).toEqual([]);
+    expect(missingEnv(req, () => undefined)).toEqual(["STRIPE_ORG_API or STRIPE_SECRET_KEY"]);
+    expect(missingEnv(req, (n) => ({ STRIPE_ORG_API: "[SENSITIVE]" })[n])).toEqual(["STRIPE_ORG_API or STRIPE_SECRET_KEY"]);
+  });
+});
+
+describe("Stripe mode from the key prefix (no API call, no key in the output)", () => {
+  const envOf = (o: Record<string, string>) => (n: string) => o[n];
+  const WH = { STRIPE_WEBHOOK_SECRET: "whsec_x" };
+
+  it("live and test keys of every kind: account, restricted, organisation", () => {
+    for (const key of ["sk_live_abc", "rk_live_abc", "sk_org_live_abc"]) expect(stripeMode(envOf({ ...WH, STRIPE_SECRET_KEY: key })), key).toBe("live");
+    for (const key of ["sk_test_abc", "rk_test_abc", "sk_org_test_abc"]) expect(stripeMode(envOf({ ...WH, STRIPE_ORG_API: key })), key).toBe("test");
+  });
+
+  it("the organisation key's name wins over the older one", () => {
+    expect(stripeMode(envOf({ ...WH, STRIPE_ORG_API: "sk_org_live_a", STRIPE_SECRET_KEY: "sk_test_b" }))).toBe("live");
+    expect(stripeMode(envOf({ ...WH, STRIPE_ORG_API: "", STRIPE_SECRET_KEY: "sk_test_b" }))).toBe("test");
+  });
+
+  it("not configured: no key, a placeholder, a publishable key, an unknown shape, or no webhook secret", () => {
+    expect(stripeMode(envOf(WH))).toBe("not configured");
+    expect(stripeMode(envOf({ ...WH, STRIPE_SECRET_KEY: "[SENSITIVE]" }))).toBe("not configured");
+    expect(stripeMode(envOf({ ...WH, STRIPE_SECRET_KEY: "pk_live_abc" }))).toBe("not configured");
+    expect(stripeMode(envOf({ ...WH, STRIPE_SECRET_KEY: "whatever" }))).toBe("not configured");
+    expect(stripeMode(envOf({ STRIPE_SECRET_KEY: "sk_live_abc" }))).toBe("not configured");
+  });
+
+  it("production fails unless live; elsewhere the mode is only reported", () => {
+    const test = envOf({ ...WH, STRIPE_SECRET_KEY: "sk_test_abc" });
+    const live = envOf({ ...WH, STRIPE_SECRET_KEY: "sk_live_abc" });
+    expect(stripeCheck(true, live)).toEqual({ ok: true, detail: "live" });
+    expect(stripeCheck(true, test)).toEqual({ ok: false, detail: "test" });
+    expect(stripeCheck(true, envOf({}))).toEqual({ ok: false, detail: "not configured" });
+    expect(stripeCheck(false, test)).toEqual({ ok: true, detail: "test" });
+    expect(stripeCheck(false, envOf({}))).toEqual({ ok: true, detail: "not configured" });
+    // The detail is one of three words: the key never appears.
+    expect(JSON.stringify(stripeCheck(true, live))).not.toContain("abc");
+  });
+});
+
+describe("open errors fail the deep check", () => {
+  it("none → ok; unknown → a warning, not a failure (the database check covers that)", () => {
+    expect(errorsCheck({ count: 0, latest: null })).toEqual({ ok: true, detail: "0 open error groups" });
+    expect(errorsCheck(null)).toEqual({ ok: true, warn: true, detail: "unknown" });
+  });
+
+  it("any open group → not ok, with the count and the latest one's summary", () => {
+    const one = errorsCheck({ count: 1, latest: { source: "cron", route: "/api/cron/hourly", message: "ingest hourly: connect ETIMEDOUT" } });
+    expect(one).toEqual({ ok: false, detail: "1 open error group; latest: [cron] /api/cron/hourly: ingest hourly: connect ETIMEDOUT" });
+    const many = errorsCheck({ count: 7, latest: { source: "client", route: null, message: "x" } });
+    expect(many.ok).toBe(false);
+    expect(many.detail).toBe("7 open error groups; latest: [client]: x");
+  });
+
+  it("cuts the latest summary to 120 characters and flattens line breaks", () => {
+    const c = errorsCheck({ count: 2, latest: { source: "server", route: "/api/x", message: `line one\n  line two ${"y".repeat(400)}` } });
+    const summary = c.detail!.split("; latest: ")[1];
+    expect(summary.length).toBe(ERROR_SUMMARY_MAX);
+    expect(ERROR_SUMMARY_MAX).toBe(120);
+    expect(summary).not.toMatch(/\n/);
+    expect(summary.endsWith("…")).toBe(true);
   });
 });
 

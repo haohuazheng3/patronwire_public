@@ -1,7 +1,7 @@
 /**
  * SEND INSTANT: pending instant matches whose dueAt has come (quiet hours over) go out per user.
  *
- * Channel policy (PickupChecker's, lib/alerts/policy.ts): push to every enabled device first; a mobile device that
+ * Channel policy: push to every enabled device first; a mobile device that
  * accepted the push → no email; desktop-only members, members whose phones stopped confirming, and members with
  * users.email_with_push get push + email; no device or every push failed → email. Never email an opted-out member.
  * Volume: more than COALESCE_OVER due at once → one "N new matches" push and one email; at most MAX_PUSHES_PER_HOUR
@@ -14,8 +14,16 @@
  * Nothing stands → skipped (it stays in the inbox); the plan no longer sends it instantly → its digest.
  *
  * Idempotency: rows are claimed (pending → sending) before anything is sent, so two overlapping cycles never send the
- * same match twice; a claim left behind by a crash is moved to the weekly digest after STUCK_AFTER_MS (never pushed
- * twice, never lost).
+ * same match twice. What is saved after the send (writeback.ts) can fail without the alert going out again:
+ *  - a match that reached the member is closed first, then its notification rows are saved, each write on its own
+ *    and retried; either one is enough for the match never to be sent again (releaseStuck reads the notifications);
+ *  - a failure anywhere queues only the claimed matches that reached nobody (the digest, never a second push);
+ *  - a claim nothing is known about after STUCK_AFTER_MS (the run crashed, or the database was unreachable for every
+ *    write after the send) goes to the weekly digest: never pushed twice, never lost.
+ *
+ * Webhooks (Studio; webhookSend.ts) are posted last, for the claimed matches, after everything about push and email is
+ * settled: they can neither delay nor fail those, and their rows in notifications are not read as proof that a match
+ * reached the member's device or mailbox.
  */
 import { and, asc, eq, gt, inArray, lt, lte, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
@@ -33,6 +41,8 @@ import { digestFallback, emailPlan, matchScore, planInstantBatch, wantsEmailToo 
 import { loadEventTargets, loadUserSources } from "./sources";
 import { instantVerdict, isFreeInstant, standingCadence, type EventTargets, type UserSources } from "./standing";
 import { unsubscribeLinks } from "./unsubscribe";
+import { deliverRuleWebhooks } from "./webhookSend";
+import { splitClaimed, writeBack } from "./writeback";
 import type { EventView } from "./types";
 
 const { matches: m, notifications: n, users: u } = schema;
@@ -47,28 +57,42 @@ export interface InstantStats {
   demoted: number;
   skipped: number;
   errors: number;
+  /** Webhook messages accepted / not accepted by the member's endpoint. */
+  webhooks: number;
+  webhooksFailed: number;
 }
 
 interface Due { id: number; userId: string; eventId: number; reason: string; viaFollow: boolean; ruleIds: string[]; createdAt: Date }
 
 type NotificationRow = typeof n.$inferInsert;
 
-/** Claims left in 'sending' by a crashed run go to the weekly digest: maybe sent, so never pushed again. */
-async function releaseStuck(now: Date): Promise<number> {
-  const rows = await db()
+const ROUTE = "alerts/instant";
+
+/**
+ * Claims still in 'sending' after STUCK_AFTER_MS: the run that made them crashed, or could not save what it had done.
+ * Those with a 'sent' push or email notification did reach the member (deliverToUser saves that row independently of
+ * the match's own state): closed as sent. The rest may or may not have been sent: the weekly digest, so never pushed
+ * again. A webhook row does not count: a match whose push and email failed still owes the member its digest.
+ */
+async function releaseStuck(now: Date): Promise<{ closed: number; released: number }> {
+  const d = db();
+  const stale = and(eq(m.state, "sending"), lt(m.dueAt, new Date(now.getTime() - STUCK_AFTER_MS)));
+  const closed = await d
     .update(m)
-    .set({ state: "pending", mode: "weekly" })
-    .where(and(eq(m.state, "sending"), lt(m.dueAt, new Date(now.getTime() - STUCK_AFTER_MS))))
+    .set({ state: "sent", deliveredAt: now })
+    .where(and(stale, sql`exists (select 1 from ${n} where ${n.matchId} = ${m.id} and ${n.status} = 'sent' and ${n.channel} <> 'webhook')`))
     .returning({ id: m.id });
-  return rows.length;
+  const released = await d.update(m).set({ state: "pending", mode: "weekly" }).where(stale).returning({ id: m.id });
+  return { closed: closed.length, released: released.length };
 }
 
 export async function sendInstantAlerts(opts: { deadline: number; cache: EntitlementCache; now?: Date }): Promise<InstantStats> {
   const now = opts.now ?? new Date();
-  const stats: InstantStats = { users: 0, pushed: 0, emailed: 0, coalesced: 0, demoted: 0, skipped: 0, errors: 0 };
+  const stats: InstantStats = { users: 0, pushed: 0, emailed: 0, coalesced: 0, demoted: 0, skipped: 0, errors: 0, webhooks: 0, webhooksFailed: 0 };
   const d = db();
-  const released = await releaseStuck(now);
-  if (released) await logOps("alerts", "warn", `${released} instant alert(s) left mid-send moved to the weekly digest`);
+  const stuck = await releaseStuck(now);
+  if (stuck.closed) await logOps("alerts", "warn", `${stuck.closed} instant alert(s) sent earlier and left unsettled marked sent`);
+  if (stuck.released) await logOps("alerts", "warn", `${stuck.released} instant alert(s) left mid-send moved to the weekly digest`);
 
   const due: Due[] = await d
     .select({ id: m.id, userId: m.userId, eventId: m.eventId, reason: m.reason, viaFollow: m.viaFollow, ruleIds: m.ruleIds, createdAt: m.createdAt })
@@ -100,18 +124,27 @@ export async function sendInstantAlerts(opts: { deadline: number; cache: Entitle
   for (const [userId, items] of byUser) {
     if (Date.now() > opts.deadline) break;
     const user = users.get(userId);
+    // Filled by deliverToUser the moment a push or an email is accepted, so a failure after that still knows.
+    const delivered = new Set<number>();
     try {
       if (!user) {
         await d.update(m).set({ state: "skipped" }).where(inArray(m.id, items.map((x) => x.id)));
         continue;
       }
       stats.users++;
-      await deliverToUser({ user, items, views, sources: sources.get(userId) ?? { rules: [], follows: [] }, targets, devices: devicesByUser.get(userId) ?? [], pushesLastHour: pushesLastHour.get(userId) ?? 0, cache: opts.cache, now, stats });
+      await deliverToUser({ user, items, views, sources: sources.get(userId) ?? { rules: [], follows: [] }, targets, devices: devicesByUser.get(userId) ?? [], pushesLastHour: pushesLastHour.get(userId) ?? 0, cache: opts.cache, now, stats, delivered, deadline: opts.deadline });
     } catch (e) {
       stats.errors++;
-      await recordError("cron", `instant alerts for a user failed: ${errorMessage(e)}`, { userId, matches: items.length }, { route: "alerts/instant" });
-      // Whatever was claimed and not settled goes to the digest instead of hanging in 'sending'.
-      await d.update(m).set({ state: "pending", mode: "weekly" }).where(and(inArray(m.id, items.map((x) => x.id)), eq(m.state, "sending"))).catch(() => undefined);
+      await recordError("cron", `instant alerts for a user failed: ${errorMessage(e)}`, { userId, matches: items.length, delivered: delivered.size }, { route: ROUTE });
+      // Whatever was claimed (still 'sending') and reached nobody goes to the digest instead of hanging there. What did
+      // reach the member is closed, not queued: queued, the digest would send it a second time.
+      const { requeue, close } = splitClaimed(items.map((x) => x.id), delivered);
+      if (close.length) {
+        await writeBack("instant alerts sent but not marked sent", () => d.update(m).set({ state: "sent", deliveredAt: now }).where(and(inArray(m.id, close), eq(m.state, "sending"))), { route: ROUTE, sample: { userId, matches: close.length } });
+      }
+      if (requeue.length) {
+        await writeBack("unsent instant alerts not moved to the digest", () => d.update(m).set({ state: "pending", mode: "weekly" }).where(and(inArray(m.id, requeue), eq(m.state, "sending"))), { route: ROUTE, sample: { userId, matches: requeue.length } });
+      }
     }
   }
   return stats;
@@ -128,6 +161,10 @@ async function deliverToUser(ctx: {
   cache: EntitlementCache;
   now: Date;
   stats: InstantStats;
+  /** Out: ids a push or an email was accepted for, added as it happens (the caller's catch reads it). */
+  delivered: Set<number>;
+  /** The pass's deadline: webhooks are not started past it. */
+  deadline: number;
 }): Promise<void> {
   const { user, views, devices, now, stats } = ctx;
   const d = db();
@@ -191,7 +228,10 @@ async function deliverToUser(ctx: {
       const ok = r.sent > 0;
       anyPushOk ||= ok;
       for (const x of items) {
-        if (ok) pushedOk.add(x.id);
+        if (ok) {
+          pushedOk.add(x.id);
+          ctx.delivered.add(x.id);
+        }
         records.push({ userId: user.id, matchId: x.id, channel: "push", status: ok ? "sent" : "failed", providerId: payload.tag, error: ok ? null : r.errors[0]?.slice(0, 500) ?? null, latencyMs: Date.now() - started, createdAt: now });
       }
     } else {
@@ -202,12 +242,18 @@ async function deliverToUser(ctx: {
         allDisabled.push(...r.disabledRows);
         const ok = r.sent > 0;
         anyPushOk ||= ok;
-        if (ok) pushedOk.add(x.id);
+        if (ok) {
+          pushedOk.add(x.id);
+          ctx.delivered.add(x.id);
+        }
         records.push({ userId: user.id, matchId: x.id, channel: "push", status: ok ? "sent" : "failed", providerId: payload.tag, error: ok ? null : r.errors[0]?.slice(0, 500) ?? null, latencyMs: Date.now() - started, createdAt: now });
       }
     }
     // Every device of the member went quiet at once: tell them (at most monthly) that alerts moved to email.
-    if (!anyPushOk && allDisabled.length) await notifyPushStopped(user.id, user.email, allDisabled, now).catch(() => undefined);
+    if (!anyPushOk && allDisabled.length) {
+      // A notice on the side: its failure is filed and must not stop the alert from falling back to email below.
+      await notifyPushStopped(user.id, user.email, allDisabled, now).catch((e) => recordError("cron", `push stopped notice failed: ${errorMessage(e)}`, { userId: user.id }, { route: ROUTE }));
+    }
   }
 
   const liveDevices = devices.filter((dv) => !allDisabled.some((x) => x.id === dv.id));
@@ -236,32 +282,54 @@ async function deliverToUser(ctx: {
         ref: `alert-${toEmail[0].id}-${now.getTime().toString(36)}`,
       }));
       emailOk = true;
+      for (const x of toEmail) ctx.delivered.add(x.id);
       for (const x of toEmail) records.push({ userId: user.id, matchId: x.id, channel: "email", status: "sent", providerId: id || null, latencyMs: Date.now() - started, createdAt: now });
     } catch (e) {
       const msg = errorMessage(e).slice(0, 500);
       for (const x of toEmail) records.push({ userId: user.id, matchId: x.id, channel: "email", status: "failed", error: msg, createdAt: now });
-      await recordError("cron", `alert email failed: ${msg}`, { userId: user.id, matches: toEmail.length }, { route: "alerts/instant" });
+      await recordError("cron", `alert email failed: ${msg}`, { userId: user.id, matches: toEmail.length }, { route: ROUTE });
     }
   }
-  if (records.length) await d.insert(n).values(records);
 
-  // Settle every claimed row.
+  // Settle every claimed row. From here on the sends are done and nothing may throw: each write stands alone, is
+  // retried and files its own failure (writeback.ts), so one that fails neither stops the next nor reaches the
+  // caller's catch as if nothing had been sent.
   const emailed = new Set(emailOk ? toEmail.map((x) => x.id) : []);
   const delivered = items.filter((x) => pushedOk.has(x.id) || emailed.has(x.id));
   const undelivered = items.filter((x) => !pushedOk.has(x.id) && !emailed.has(x.id));
+  const sample = { userId: user.id };
+  let saved = true;
+  // First what decides whether a match can go out again: the delivered ones leave 'sending'.
   if (delivered.length) {
-    await d.update(m).set({ state: coalesce ? "coalesced" : "sent", deliveredAt: now }).where(inArray(m.id, delivered.map((x) => x.id)));
+    const ids = delivered.map((x) => x.id);
+    saved = (await writeBack("instant alerts sent but not marked sent", () => d.update(m).set({ state: coalesce ? "coalesced" : "sent", deliveredAt: now }).where(inArray(m.id, ids)), { route: ROUTE, sample: { ...sample, matches: ids.length } })) && saved;
+  }
+  // Then the record of each attempt: what the hourly push cap counts, and the second proof of delivery (releaseStuck
+  // closes a match still in 'sending' that has a 'sent' row here). One attempt while the matches are closed, since a
+  // repeated INSERT whose first answer was lost writes the rows twice; retried when they are not, because these rows
+  // are then all that keeps the match out of the digest.
+  if (records.length) {
+    saved = (await writeBack("instant alert notifications not saved", () => d.insert(n).values(records), { route: ROUTE, sample: { ...sample, rows: records.length }, ...(saved ? { delaysMs: [] } : {}) })) && saved;
   }
   if (undelivered.length) {
     // An email that failed is retried by the digest; a member with no device who opted out of email has no channel:
-    // the match stays in their inbox only.
+    // the match stays in their inbox only. Should this write fail the rows stay 'sending' and releaseStuck moves
+    // them to the weekly digest, which is where they belong.
+    const ids = undelivered.map((x) => x.id);
     const noChannel = user.emailOptOut || !user.email;
-    if (noChannel) await d.update(m).set({ state: "skipped" }).where(inArray(m.id, undelivered.map((x) => x.id)));
-    else await d.update(m).set({ state: "pending", mode: digestFallback(ent.plan), dueAt: now }).where(inArray(m.id, undelivered.map((x) => x.id)));
+    const set = noChannel ? { state: "skipped" } : { state: "pending", mode: digestFallback(ent.plan), dueAt: now };
+    saved = (await writeBack("undelivered instant alerts not moved on", () => d.update(m).set(set).where(inArray(m.id, ids)), { route: ROUTE, sample: { ...sample, matches: ids.length } })) && saved;
     if (noChannel) stats.skipped += undelivered.length;
     else stats.demoted += undelivered.length;
   }
+  if (!saved) stats.errors++;
   stats.pushed += pushedOk.size;
   stats.emailed += emailed.size;
   if (coalesce) stats.coalesced += delivered.length;
+
+  // Every claimed match, whether or not a push or an email went out: a rule's webhook is its own channel. One that
+  // moves on to the digest is not posted a second time there (webhookSend.ts reads the rows written here).
+  const hooks = await deliverRuleWebhooks({ userId: user.id, plan: ent.plan, items: items.map((x) => ({ matchId: x.id, ruleIds: x.ruleIds, event: views.get(x.eventId)! })), now, deadline: ctx.deadline });
+  stats.webhooks += hooks.posted;
+  stats.webhooksFailed += hooks.failed;
 }

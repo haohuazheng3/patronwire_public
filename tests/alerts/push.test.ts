@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { batchPayload, declarativeBody, digestPayload, matchPayload, pushMessagesFor, pushModeFor, testPayload } from "@/lib/push/payload";
 import { deviceLabel, hasMobileDevice, phoneConfirms, phonesQuiet, platformFromUA } from "@/lib/push/platform";
-import { classifyPushFailure, decideSubscribeWrite, endpointHash, isPushServiceEndpoint, publicPushError, pushTopic, resyncDecision } from "@/lib/push/policy";
+import { ANON_FORGET_PER_INSTANCE, ANON_FORGET_PER_IP, MEMBER_FORGET_LIMIT, classifyPushFailure, decideSubscribeWrite, endpointHash, forgetGate, isPushServiceEndpoint, publicPushError, pushTopic, resyncDecision } from "@/lib/push/policy";
 import { readReceipt, receiptToken, receivedAt } from "@/lib/push/receipt";
 
 const now = new Date("2026-12-19T12:00:00Z");
@@ -116,9 +116,31 @@ describe("subscription policy", () => {
   it("decides who a subscribe writes for", () => {
     expect(decideSubscribeWrite({ sessionUserId: "a", existingUserId: null, oldRowUserId: null })).toEqual({ kind: "upsert", userId: "a", dropOld: false });
     expect(decideSubscribeWrite({ sessionUserId: "a", existingUserId: "b", oldRowUserId: null })).toEqual({ kind: "conflict" });
-    expect(decideSubscribeWrite({ sessionUserId: null, existingUserId: null, oldRowUserId: "b" })).toEqual({ kind: "upsert", userId: "b", dropOld: false });
+    expect(decideSubscribeWrite({ sessionUserId: "a", existingUserId: "a", oldRowUserId: "a" })).toEqual({ kind: "upsert", userId: "a", dropOld: false });
     expect(decideSubscribeWrite({ sessionUserId: "a", existingUserId: null, oldRowUserId: "b" })).toEqual({ kind: "upsert", userId: "a", dropOld: true });
-    expect(decideSubscribeWrite({ sessionUserId: null, existingUserId: null, oldRowUserId: null })).toEqual({ kind: "unauthorized" });
+  });
+
+  it("meters a signed-out unsubscribe per address and per instance, in memory", () => {
+    const counts = new Map<string, number>();
+    const allow = (key: string, limit: number) => {
+      const n = (counts.get(key) ?? 0) + 1;
+      counts.set(key, n);
+      return n <= limit;
+    };
+    // One address: its own allowance, then refused without spending the instance's.
+    const one = Array.from({ length: ANON_FORGET_PER_IP + 3 }, () => forgetGate(null, "203.0.113.1", allow));
+    expect(one.filter((g) => g === "anonymous")).toHaveLength(ANON_FORGET_PER_IP);
+    expect(one.slice(ANON_FORGET_PER_IP).every((g) => g === "limited")).toBe(true);
+    expect(counts.get("push-forget:anon")).toBe(ANON_FORGET_PER_IP);
+    // Many addresses: the instance as a whole stops at its own cap.
+    const many = Array.from({ length: ANON_FORGET_PER_INSTANCE }, (_, i) => forgetGate(null, `198.51.100.${i}`, allow));
+    expect(many.filter((g) => g === "anonymous")).toHaveLength(ANON_FORGET_PER_INSTANCE - ANON_FORGET_PER_IP);
+    expect(forgetGate(null, "192.0.2.9", allow)).toBe("limited");
+    // A member is counted on their own, whatever the address and however full the anonymous budgets are.
+    expect(forgetGate("user_a", "203.0.113.1", allow)).toBe("member");
+    for (let i = 1; i < MEMBER_FORGET_LIMIT; i++) forgetGate("user_a", "203.0.113.1", allow);
+    expect(forgetGate("user_a", "203.0.113.1", allow)).toBe("limited");
+    expect(forgetGate("user_b", "203.0.113.1", allow)).toBe("member");
   });
 
   it("re-syncs missing, disabled and stale subscriptions", () => {

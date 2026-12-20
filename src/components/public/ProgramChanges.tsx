@@ -6,6 +6,7 @@
 import { useState } from "react";
 import { useAuth } from "@clerk/nextjs";
 import { PendingLink } from "@/components/ui/PendingLink";
+import { PLANS } from "@/lib/plans";
 import { fmtDate } from "@/lib/public/format";
 import { termLabel, termValue, type TermChange } from "@/lib/public/programTerms";
 import { Icon } from "./Icon";
@@ -57,7 +58,7 @@ export function ProgramChanges({ slug, lastChangedAt, signInHref }: { slug: stri
           </button>
         ) : st.s === "locked" ? (
           <div className="rounded-[var(--r-md)] bg-fill-1 p-4 ring-1 ring-line">
-            <p className="text-sm text-ink-2">Change history is part of Pro ($20/month), together with alerts when a program changes its pay.</p>
+            <p className="text-sm text-ink-2">Change history is part of {PLANS.pro.name} (${PLANS.pro.monthly}/month), together with alerts when a program changes its pay.</p>
             <PendingLink href="/pricing" className="btn btn-ink btn-sm mt-3">See Pro</PendingLink>
           </div>
         ) : st.s === "error" ? (

@@ -1,5 +1,7 @@
 import { sql } from "drizzle-orm";
 import { db, hasDatabase, schema } from "./db";
+import { errorMessage } from "./errors";
+import { bufferError } from "./admin/errorBuffer";
 import { MemoryLimiter } from "./admin/clientErrors";
 
 /** One in-memory limiter per (limit, window) pair used by callers; each keeps at most 5,000 keys. */
@@ -18,8 +20,15 @@ export function memoryAllow(key: string, limit: number, windowMs: number, now = 
   return lim.allow(key, now);
 }
 
+/** Whole seconds until `key` may try again under the in-memory gate (for Retry-After); at least 1. */
+export function memoryRetryAfterSec(key: string, limit: number, windowMs: number, now = Date.now()): number {
+  const ms = local.get(`${limit}:${windowMs}`)?.retryAfterMs(key, now) ?? 0;
+  return Math.max(1, Math.ceil(ms / 1000));
+}
+
 /**
  * Fixed-window limiter in Postgres (no extra service), behind the in-memory gate above. Returns true when allowed.
+ * Throws when the database cannot count: a caller must not read that as "allowed" (see rateLimitStrict).
  * Member routes use it per account; the anonymous forms that must store something anyway (contact, removal requests,
  * admin sign-in) per IP — there, only requests the memory gate lets through cost one upsert.
  */
@@ -40,6 +49,24 @@ export async function rateLimit(key: string, limit: number, windowMs: number): P
     })
     .returning({ count: schema.rateLimits.count });
   return (rows[0]?.count ?? 0) <= limit;
+}
+
+export type RateVerdict = "ok" | "limited" | "unavailable";
+
+/**
+ * rateLimit for the routes anyone can reach without an account (contact, removal requests, admin sign-in): never
+ * throws, and a limiter that cannot count answers "unavailable" — the route refuses with 503 — instead of letting
+ * the request through. Failing open there would turn a database hiccup into an unmetered write path (or unmetered
+ * password guesses across instances: the in-memory gate only counts what one instance has seen). The failure goes to
+ * the buffered error inbox, never straight to the database: the caller is anonymous traffic.
+ */
+export async function rateLimitStrict(key: string, limit: number, windowMs: number): Promise<RateVerdict> {
+  try {
+    return (await rateLimit(key, limit, windowMs)) ? "ok" : "limited";
+  } catch (e) {
+    await bufferError({ source: "server", message: `rate limiter unavailable: ${errorMessage(e)}`, route: "rate-limit", sample: { limiter: key.split(":")[0] } });
+    return "unavailable";
+  }
 }
 
 export function clientIp(req: Request): string {

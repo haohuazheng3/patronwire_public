@@ -5,7 +5,7 @@
  * Calibration: Free shows the product working but a week late and only weekly — enough to see that brands are
  * sponsoring creators like you, not enough to act first. $10 Scout removes the delay and turns on instant alerts
  * for the brands you follow. $20 Pro makes every rule instant and adds spend signals + exports. $30 Studio is for
- * people running several outlets or a small team (webhooks, 5 outlets, full history).
+ * people running several outlets (webhooks, 5 outlets, full history). One person per account (Terms).
  */
 export type PlanId = "free" | "scout" | "pro" | "studio";
 export type PaidPlanId = Exclude<PlanId, "free">;
@@ -155,7 +155,7 @@ export const PLANS: Record<PlanId, Plan> = {
   studio: {
     id: "studio",
     name: "Studio",
-    tagline: "For creators with several shows, and small teams.",
+    tagline: "For creators running several shows.",
     monthly: 30,
     yearly: 300,
     limits: {

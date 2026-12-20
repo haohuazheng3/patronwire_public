@@ -3,7 +3,7 @@
  *
  * An API error (ClerkAPIResponseError) names the cause in `errors[0]`: "form_code_incorrect", with its sentence. The
  * object's own `code` is "api_response_error" for every one of them (@clerk/shared 4.x), so it says nothing and is
- * read only when there is no entry. PickupChecker, 2026-12-05: all twelve sign-in errors of a day were logged as
+ * read only when there is no entry. A sibling product, 2026-12-05: all twelve sign-in errors of a day were logged as
  * "api_response_error" because the code was read off the wrong field, and nobody saw our friendlier sentence.
  */
 export interface ClerkErrorLike {
@@ -80,7 +80,7 @@ export function isUnknownAddress(e: unknown): boolean {
 
 /**
  * Did Clerk answer "this code was already used"? Then the address is verified and pressing Verify again can only say
- * so (PickupChecker 2026-12-08: eight presses, then "too_many_requests", no account). Read the attempt's status instead.
+ * so. Read the attempt's status instead.
  */
 export function isAlreadyVerified(e: unknown): boolean {
   return clerkCode(e) === "verification_already_verified";

@@ -4,8 +4,8 @@
  */
 import { and, count, desc, eq, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
-import type { Entitlements } from "@/lib/entitlements";
-import { PLANS, type Cadence } from "@/lib/plans";
+import { getUsage, type Entitlements } from "@/lib/entitlements";
+import { PLANS, type Cadence, type PlanId } from "@/lib/plans";
 import { PLATFORM_NAME } from "@/lib/intel/taxonomy";
 import { deviceLabel } from "@/lib/push/platform";
 import { endpointHash } from "@/lib/push/policy";
@@ -15,10 +15,11 @@ import { effectiveIds, readFilters } from "./rules";
 import {
   DEAL_STAGES, DELIVERABLES, finiteOrNull,
   type DashboardData, type DealStage, type DealView, type Deliverable, type DeviceView, type FollowView, type InboxFilter,
-  type InboxItem, type InboxPage, type MatchState, type PlanView, type ProfileView, type RuleView, type SettingsView, type UsageView,
+  type InboxItem, type InboxPage, type MatchState, type PlanView, type ProfileView, type RuleView, type RuleWebhookView, type SettingsView, type UsageView,
 } from "./types";
+import { checkWebhookUrl, maskWebhookUrl, webhookProviderId } from "./webhook";
 
-const { matches: m, intelEvents: e, alertRules: r, follows: f, brands: b, creators: c, deals: dl, profiles: pr, pushSubscriptions: ps, users: u } = schema;
+const { matches: m, intelEvents: e, alertRules: r, follows: f, brands: b, creators: c, deals: dl, profiles: pr, pushSubscriptions: ps, users: u, notifications: n } = schema;
 
 const iso = (d: Date | null | undefined) => (d ? d.toISOString() : null);
 const asCadence = (s: string): Cadence => (s === "daily" || s === "weekly" ? s : "instant");
@@ -75,9 +76,27 @@ export async function loadInbox(userId: string, ent: Pick<Entitlements, "plan">,
   return { items, nextCursor: rows.length > limit ? page[page.length - 1].id : null, unseen: Number(unseen?.n ?? 0) };
 }
 
+/** A rule's webhook for the dashboard, or null when it has none (the channel off, or no URL). */
+export function ruleWebhookView(row: { webhookUrl: string | null; channels: string[] }, plan: PlanId, last: RuleWebhookView["last"]): RuleWebhookView | null {
+  if (!row.webhookUrl || !row.channels.includes("webhook")) return null;
+  const check = checkWebhookUrl(row.webhookUrl);
+  return { ...maskWebhookUrl(row.webhookUrl), kind: check.ok ? check.kind : "generic", active: PLANS[plan].limits.webhooks, last };
+}
+
 export async function loadRules(userId: string, ent: Pick<Entitlements, "plan">): Promise<RuleView[]> {
-  const rows = await db().select().from(r).where(and(eq(r.userId, userId), eq(r.active, true))).orderBy(r.createdAt, r.id);
+  const d = db();
+  const rows = await d.select().from(r).where(and(eq(r.userId, userId), eq(r.active, true))).orderBy(r.createdAt, r.id);
   const eff = effectiveIds(rows.filter((x) => !x.paused), PLANS[ent.plan].limits.rules);
+  // The latest delivery per webhook: read only for a member who has one.
+  const hooked = rows.filter((x) => x.webhookUrl && x.channels.includes("webhook"));
+  const lastRows = hooked.length
+    ? await d
+        .selectDistinctOn([n.providerId], { providerId: n.providerId, status: n.status, error: n.error, createdAt: n.createdAt })
+        .from(n)
+        .where(and(eq(n.userId, userId), eq(n.channel, "webhook"), inArray(n.providerId, hooked.map((x) => webhookProviderId(x.id)))))
+        .orderBy(n.providerId, desc(n.createdAt))
+    : [];
+  const last = new Map(lastRows.map((x) => [x.providerId, { status: (x.status === "sent" || x.status === "skipped" ? x.status : "failed") as "sent" | "failed" | "skipped", at: x.createdAt.toISOString(), error: x.error }]));
   return rows.map((x) => ({
     id: x.id,
     name: x.name,
@@ -87,6 +106,7 @@ export async function loadRules(userId: string, ent: Pick<Entitlements, "plan">)
     effective: !x.paused && eff.has(x.id),
     lastMatchedAt: iso(x.lastMatchedAt),
     createdAt: x.createdAt.toISOString(),
+    webhook: ruleWebhookView(x, ent.plan, last.get(webhookProviderId(x.id)) ?? null),
   }));
 }
 
@@ -203,11 +223,12 @@ export async function loadSettings(userId: string, email: string): Promise<Setti
 
 export async function loadUsage(userId: string): Promise<UsageView> {
   const d = db();
-  const [[rules], followRows, [deals], [outlets]] = await Promise.all([
+  const [[rules], followRows, [deals], [outlets], exports] = await Promise.all([
     d.select({ n: count() }).from(r).where(and(eq(r.userId, userId), eq(r.active, true))),
     d.select({ t: f.targetType, n: count() }).from(f).where(eq(f.userId, userId)).groupBy(f.targetType),
     d.select({ n: count() }).from(dl).where(eq(dl.userId, userId)),
     d.select({ n: count() }).from(pr).where(eq(pr.userId, userId)),
+    getUsage(userId, "exports"),
   ]);
   return {
     rules: Number(rules?.n ?? 0),
@@ -215,6 +236,7 @@ export async function loadUsage(userId: string): Promise<UsageView> {
     creatorFollows: Number(followRows.find((x) => x.t === "creator")?.n ?? 0),
     deals: Number(deals?.n ?? 0),
     outlets: Number(outlets?.n ?? 0),
+    exports,
   };
 }
 
@@ -229,7 +251,10 @@ export function planView(ent: Entitlements, usage: UsageView, trialEndsAt: Date 
     currentPeriodEnd: iso(ent.currentPeriodEnd),
     cancelAtPeriodEnd: ent.cancelAtPeriodEnd,
     trialEndsAt: iso(trialActive),
-    limits: { rules: finiteOrNull(l.rules), brandFollows: finiteOrNull(l.brandFollows), creatorFollows: finiteOrNull(l.creatorFollows), outlets: finiteOrNull(l.outlets), deals: finiteOrNull(l.deals) },
+    limits: {
+      rules: finiteOrNull(l.rules), brandFollows: finiteOrNull(l.brandFollows), creatorFollows: finiteOrNull(l.creatorFollows), outlets: finiteOrNull(l.outlets), deals: finiteOrNull(l.deals),
+      exports: l.exportsPerMonth, webhooks: l.webhooks,
+    },
     usage,
   };
 }

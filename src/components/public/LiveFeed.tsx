@@ -7,6 +7,7 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "@clerk/nextjs";
 import { PendingLink } from "@/components/ui/PendingLink";
+import { PLANS } from "@/lib/plans";
 import type { SponsorshipRow } from "@/lib/readmodel/types";
 import { PUBLIC_DELAY_DAYS } from "@/lib/readmodel/types";
 import { SponsorshipRows, SponsorshipSkeleton } from "./SponsorshipRows";
@@ -95,7 +96,7 @@ export function LiveFeed({ freshCount, publicBefore, knownIds, signInHref }: { f
       {current.s === "anon" ? (
         <a href={signInHref} className="btn btn-ink btn-sm shrink-0">Start free</a>
       ) : (
-        <PendingLink href="/pricing" className="btn btn-ink btn-sm shrink-0">See Scout — $10/mo</PendingLink>
+        <PendingLink href="/pricing" className="btn btn-ink btn-sm shrink-0">See {PLANS.scout.name} — ${PLANS.scout.monthly}/mo</PendingLink>
       )}
     </div>
   );

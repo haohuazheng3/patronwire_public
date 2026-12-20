@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { db, hasDatabase, schema } from "@/lib/db";
-import { rateLimit, clientIp } from "@/lib/rate-limit";
+import { rateLimitStrict, clientIp } from "@/lib/rate-limit";
 import { errorMessage, recordError } from "@/lib/errors";
 import { issues, readInput, reply } from "@/lib/admin/http";
 import { notifyOwnerWithReply } from "@/lib/admin/notify";
@@ -32,7 +32,10 @@ export async function POST(req: Request) {
   const parsed = Body.safeParse(input.data);
   if (!parsed.success) return reply(req, input, { error: "bad_request", detail: issues(parsed.error) }, 400, "/contact");
   const ip = clientIp(req);
-  if (!(await rateLimit(`contact:${ip}`, 5, 60 * 60 * 1000).catch(() => true))) {
+  // Fails closed: when the limiter cannot count, an anonymous write is refused rather than let through unmetered.
+  const gate = await rateLimitStrict(`contact:${ip}`, 5, 60 * 60 * 1000);
+  if (gate === "unavailable") return reply(req, input, { error: "unavailable", detail: "Messages cannot be stored right now — email contact@patronwire.com." }, 503, "/contact");
+  if (gate === "limited") {
     return reply(req, input, { error: "rate_limited", detail: "Too many messages from this address — try again in an hour." }, 429, "/contact");
   }
   const b = parsed.data;

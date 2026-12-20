@@ -6,7 +6,7 @@ export type ErrorSource = "server" | "client" | "edge" | "cron" | "worker";
 
 /**
  * Error inbox: every failure is grouped by fingerprint and counted, so /admin shows "what is broken, how often,
- * since when" instead of raw logs. Never throws.
+ * since when" instead of raw logs. Never throws. If the write itself fails, the report goes to the buffered inbox.
  *
  * This writes Neon at once, so it is only for callers that may wake the database anyway: the cycles, admin routes,
  * signed-in member routes, webhooks. Anything anonymous traffic can trigger (browser reports, public page renders —
@@ -32,6 +32,15 @@ export async function recordError(
       });
   } catch (e) {
     console.error("[errors] failed to record error", e);
+    // The database is what failed, usually the very thing being reported. Keep the report in the buffered inbox
+    // (object store) so it is folded in, and the owner told, once the database answers again — otherwise an outage
+    // would leave no trace outside the function log. Loaded on demand: that module imports this one.
+    try {
+      const { bufferError } = await import("./admin/errorBuffer");
+      await bufferError({ source, message, sample: sample ?? null, route: opts.route ?? null, severity: opts.severity });
+    } catch (e2) {
+      console.error("[errors] failed to buffer the error as well", e2);
+    }
   }
 }
 

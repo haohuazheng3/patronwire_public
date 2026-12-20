@@ -1,10 +1,11 @@
 /**
  * Health verdicts shared by /api/health and the admin overview.
  *
- * Shallow (default, what every external probe calls): required env NAMES present, the object store answers, the build
- * id. Never touches Neon — Neon free has 100 CU-h a month and any query wakes it for 5 minutes, so a probe every few
- * minutes would keep it awake around the clock. Deep (?deep=1, authorised callers only): adds a database ping, the
- * age of each cycle's heartbeat against its limit, and the open error count.
+ * Shallow (default, what every external probe calls): required env NAMES present, the Stripe mode (read off the key's
+ * prefix, never the key), the object store answers, the build id. Never touches Neon — Neon free has 100 CU-h a month
+ * and any query wakes it for 5 minutes, so a probe every few minutes would keep it awake around the clock. Deep
+ * (?deep=1, authorised callers only): adds a database ping, the age of each cycle's heartbeat against its limit, and
+ * the open errors — an unresolved error is a failed check, not a note.
  *
  * The heartbeat lives in the object store (lib/cycle.ts writes it after every cycle), so even the freshness verdict
  * needs no database.
@@ -17,12 +18,18 @@ import { getJson, storeConfigured } from "@/lib/readmodel/store";
 /** Same key as HEARTBEAT_KEY in lib/cycle.ts (not imported: cycle.ts pulls the whole pipeline into this bundle). */
 export const HEARTBEAT_STORE_KEY = "ops/heartbeat.json";
 
-/** Env names the site cannot run without. Only names are ever reported, never values. */
+/** The Stripe secret key's names, in the order they are read: the organisation key first, the account key as fallback. */
+export const STRIPE_KEY_ENV = ["STRIPE_ORG_API", "STRIPE_SECRET_KEY"] as const;
+
+/**
+ * Env names the site cannot run without. Only names are ever reported, never values. An entry "A|B" is one
+ * requirement that either name satisfies (the Stripe key is read from two names, see STRIPE_KEY_ENV).
+ */
 export const REQUIRED_ENV = [
   "DATABASE_URL",
   "CLERK_SECRET_KEY",
   "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY",
-  "STRIPE_SECRET_KEY",
+  STRIPE_KEY_ENV.join("|"),
   "STRIPE_WEBHOOK_SECRET",
   "RESEND_API_KEY",
   "VAPID_PUBLIC_KEY",
@@ -66,8 +73,31 @@ export function isSet(v: string | undefined | null): boolean {
   return s.length > 0 && !s.startsWith("[");
 }
 
+/** The requirements that are not met. An "A|B" entry is met when either name is set, and reported as "A or B". */
 export function missingEnv(names: readonly string[], get: (name: string) => string | undefined = envValue): string[] {
-  return names.filter((n) => !isSet(get(n)));
+  return names.filter((n) => !n.split("|").some((alt) => isSet(get(alt)))).map((n) => n.split("|").join(" or "));
+}
+
+export type StripeMode = "live" | "test" | "not configured";
+
+/**
+ * Which Stripe the deployment talks to, from the secret key's prefix alone (sk_live_…, rk_live_…, sk_org_live_… are
+ * live; the same with "test" are a sandbox). No API call and no database, so the shallow probe can carry it; the key
+ * itself never leaves this function. Without the webhook secret, payments would be taken and never mirrored, so that
+ * counts as not configured too. A publishable key (pk_…) in the secret slot is a misconfiguration, not a mode.
+ */
+export function stripeMode(get: (name: string) => string | undefined = envValue): StripeMode {
+  const key = STRIPE_KEY_ENV.map((n) => get(n)).find((v) => isSet(v))?.trim() ?? "";
+  if (!key || key.startsWith("pk_") || !isSet(get("STRIPE_WEBHOOK_SECRET"))) return "not configured";
+  if (key.includes("_live_")) return "live";
+  if (key.includes("_test_")) return "test";
+  return "not configured";
+}
+
+/** Production must take real payments: anything but a live key there is a failed check. Elsewhere it is informational. */
+export function stripeCheck(isProd: boolean, get: (name: string) => string | undefined = envValue): Check & { detail: StripeMode } {
+  const detail = stripeMode(get);
+  return { ok: !isProd || detail === "live", detail };
 }
 
 export interface Check {
@@ -174,14 +204,48 @@ export async function probeDatabase(): Promise<Check & { ms: number }> {
   }
 }
 
-export async function openErrorCount(): Promise<number | null> {
+export interface OpenErrors {
+  count: number;
+  latest: { source: string; route: string | null; message: string } | null;
+}
+
+/**
+ * Unresolved error groups of a failing severity (error, fatal — "warn" groups are notes: a retried email, the
+ * overflow counter): how many, and the one seen last. One query over a table that retention keeps small. null when
+ * the database cannot say (the database check reports that itself).
+ */
+export async function openErrors(): Promise<OpenErrors | null> {
   if (!hasDatabase()) return null;
   try {
-    const r = await db().execute(sql`select count(*)::int as n from error_groups where resolved_at is null`);
-    return Number((r.rows[0] as { n?: number } | undefined)?.n ?? 0);
+    const r = await db().execute(sql`
+      select (count(*) over ())::int as n, source, route, message
+      from error_groups
+      where resolved_at is null and severity in ('error', 'fatal')
+      order by last_seen_at desc
+      limit 1`);
+    const row = r.rows[0] as { n?: number; source?: string; route?: string | null; message?: string } | undefined;
+    if (!row) return { count: 0, latest: null };
+    return { count: Number(row.n ?? 0), latest: { source: String(row.source ?? ""), route: row.route ?? null, message: String(row.message ?? "") } };
   } catch {
     return null;
   }
+}
+
+/** The latest group's summary in the health detail is cut to this many characters. */
+export const ERROR_SUMMARY_MAX = 120;
+
+/**
+ * Open errors fail the check: a deployment with unresolved errors is not healthy until someone has looked at them
+ * and marked them resolved in the admin console. Unknown (no answer from the database) only warns here — the database
+ * check is the one that turns red for that.
+ */
+export function errorsCheck(open: OpenErrors | null): Check {
+  if (!open) return { ok: true, warn: true, detail: "unknown" };
+  if (open.count === 0) return { ok: true, detail: "0 open error groups" };
+  const l = open.latest;
+  const summary = l ? `[${l.source}]${l.route ? ` ${l.route}` : ""}: ${l.message}`.replace(/\s+/g, " ").trim() : "";
+  const cut = summary.length > ERROR_SUMMARY_MAX ? `${summary.slice(0, ERROR_SUMMARY_MAX - 1)}…` : summary;
+  return { ok: false, detail: `${open.count} open error group${open.count === 1 ? "" : "s"}${cut ? `; latest: ${cut}` : ""}` };
 }
 
 /** Build identity, the same id /api/version answers (the commit; "" in local runs). */

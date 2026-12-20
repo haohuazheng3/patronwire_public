@@ -8,7 +8,7 @@
  * A new deployment replaces the file and purges the CDN; s-maxage=60 bounds any edge copy anyway.
  *
  * The id is the commit the build was made from (SITE_BUILD, next.config.ts), the same in a build made by GitHub
- * Actions and in one made by Vercel. PickupChecker, until 2026-12-02, used VERCEL_DEPLOYMENT_ID, which a build made in
+ * Actions and in one made by Vercel. A sibling product, until 2026-12-02, used VERCEL_DEPLOYMENT_ID, which a build made in
  * Actions does not have: the route answered {"id":""} and no open page ever learned of a new version.
  */
 export const dynamic = "force-static";

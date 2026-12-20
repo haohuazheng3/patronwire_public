@@ -1,6 +1,6 @@
 /**
  * GET /api/brands/search?q=no&limit=10 → { results: {slug,name,domain,categories,sponsorships90d}[] }
- * (docs/contracts.md). Public typeahead over the BrandIndex snapshot in the object store — never Neon.
+ * (the API contract). Public typeahead over the BrandIndex snapshot in the object store — never Neon.
  * Cached at the edge for five minutes per query.
  */
 import { getBrandIndex } from "@/lib/public/data";

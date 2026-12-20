@@ -1,16 +1,20 @@
 /**
  * Folds the buffered error files (lib/admin/errorBuffer.ts, ops/errors/pending/ in the object store) into
- * error_groups. Called by the daily cycle's retention stage and by admin pages that show errors — never on public
- * traffic. Bounded on every side: at most `maxFiles` files per call, at most `maxNewGroups` fingerprints that are not
- * in the database yet (the rest are counted in one overflow group per source, so a flood of distinct messages cannot
- * fill Neon's 1 GB), and it stops at the deadline. A file is deleted only after its groups are in the database: a
- * failure in between double-counts at worst, never loses a group.
+ * error_groups, then emails the owner about groups that are new or came back after being resolved
+ * (lib/admin/errorAlerts.ts). Called by the hourly cycle, the daily cycle's retention stage and by admin pages that
+ * show errors — never on public traffic.
+ *
+ * Bounded on every side: at most `maxFiles` files per call, at most `maxNewGroups` fingerprints that are not in the
+ * database yet (the rest are counted in one overflow group per source, so a flood of distinct messages cannot fill
+ * Neon's 1 GB), and it stops at the deadline. A file is deleted only after its groups are in the database: a failure
+ * in between double-counts at worst, never loses a group.
  */
 import { inArray, sql } from "drizzle-orm";
 import { db, hasDatabase, schema } from "@/lib/db";
 import type { ErrorSource } from "@/lib/errors";
 import { deleteKey, getJson, listKeys } from "@/lib/readmodel/store";
 import { OVERFLOW_ROUTE, PENDING_PREFIX, mergeGroup, overflowGroup, type BufferedGroup, type PendingFile } from "./errorBuffer";
+import { alertNewErrors } from "./errorAlerts";
 
 const SOURCES: ReadonlySet<string> = new Set<ErrorSource>(["server", "client", "edge", "cron", "worker"]);
 
@@ -116,11 +120,24 @@ export function drainBufferedErrors(opts: { deadline: number; maxFiles?: number;
   const now = Date.now();
   if (g.__pwErrorDrain && now - g.__pwErrorDrain.since < DRAIN_LOCK_MS) return Promise.resolve({ files: 0, groups: 0, newGroups: 0, overflowed: 0 });
   const lock = { since: now, run: Promise.resolve<DrainStats>({ files: 0, groups: 0, newGroups: 0, overflowed: 0 }) };
-  lock.run = drainOnce(opts).finally(() => {
+  lock.run = drainAndAlert(opts).finally(() => {
     if (g.__pwErrorDrain === lock) g.__pwErrorDrain = null;
   });
   g.__pwErrorDrain = lock;
   return lock.run;
+}
+
+/**
+ * The fold, then the owner alert for groups that are new or came back (lib/admin/errorAlerts.ts). The alert runs
+ * even when the fold found nothing or failed: groups written directly by recordError never pass through the buffer.
+ * It shares the fold's deadline and the one-at-a-time lock, and never throws.
+ */
+async function drainAndAlert(opts: { deadline: number; maxFiles?: number; maxNewGroups?: number }): Promise<DrainStats> {
+  try {
+    return await drainOnce(opts);
+  } finally {
+    await alertNewErrors({ deadline: opts.deadline });
+  }
 }
 
 async function drainOnce(opts: { deadline: number; maxFiles?: number; maxNewGroups?: number }): Promise<DrainStats> {

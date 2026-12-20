@@ -17,6 +17,8 @@ import { publishReadModel, type PublishResult } from "@/lib/readmodel/publish";
 import { getJson, putJson } from "@/lib/readmodel/store";
 import { recordError, errorMessage } from "@/lib/errors";
 import { drainBufferedErrors } from "@/lib/admin/errorDrain";
+import { runDailyOps } from "@/lib/ops/daily";
+import { reconcileBilling } from "@/lib/billing/reconcile";
 import { logOps } from "@/lib/ops";
 import { env } from "@/lib/env";
 
@@ -37,7 +39,8 @@ export interface LeaseStore {
 }
 
 const defaultLeaseStore: LeaseStore = {
-  get: () => getJson<PublishLease>(PUBLISH_LEASE_KEY, { noCache: true }),
+  // Strict: a failed read must not look like "no lease" (two publishers would then overwrite each other's manifest).
+  get: () => getJson<PublishLease>(PUBLISH_LEASE_KEY, { noCache: true, strict: true }),
   // Release = an expired lease (the store helpers have no conditional delete).
   put: (lease) => putJson(PUBLISH_LEASE_KEY, lease ?? { owner: "", cycle: "hourly", until: new Date(0).toISOString() }),
   sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
@@ -88,6 +91,27 @@ export interface CycleReport {
 export async function runCycle(cycle: IngestCycle, maxMs = 760_000): Promise<CycleReport> {
   const t0 = Date.now();
   const report: CycleReport = { cycle, ok: true, ms: 0, stages: [], alerts: null, publish: null, indexNow: 0 };
+  if (cycle === "daily") {
+    // Before ingest, so a long ingest cannot starve them: the backup of what cannot be rebuilt, the Search Console
+    // pull, then billing reconciliation (the mirror against Stripe — what repairs a missed or failed webhook).
+    // Each job honours its deadline, records its own failures and resumes tomorrow; a failure marks the cycle
+    // "with errors" so the heartbeat and the watchdog say so. Worst case they take 3 minutes of the cycle.
+    try {
+      const ops = await runDailyOps({ deadline: t0 + 90_000 });
+      if (!ops.ok) report.ok = false;
+    } catch (e) {
+      report.ok = false;
+      await recordError("cron", `daily ops: ${errorMessage(e)}`, undefined, { route: "/api/cron/daily" });
+    }
+    try {
+      const billing = await reconcileBilling({ deadline: Math.min(Date.now() + 90_000, t0 + 180_000) });
+      if (billing.errors > 0) report.ok = false;
+      await logOps("billing", "info", `reconciliation: ${billing.checked} checked, ${billing.repaired} repaired, ${billing.revoked} revoked, ${billing.errors} errors${billing.done ? "" : " (resumes tomorrow)"}`, { ...billing });
+    } catch (e) {
+      report.ok = false;
+      await recordError("cron", `billing reconciliation: ${errorMessage(e)}`, undefined, { route: "/api/cron/daily" });
+    }
+  }
   try {
     report.stages = await runIngestCycle(cycle, { deadline: t0 + maxMs * 0.7 });
     if (report.stages.some((s) => !s.ok)) report.ok = false;
@@ -135,7 +159,9 @@ export async function runCycle(cycle: IngestCycle, maxMs = 760_000): Promise<Cyc
   }
   report.ms = Date.now() - t0;
   try {
-    const hb = (await getJson<Heartbeat>(HEARTBEAT_KEY, { noCache: true })) ?? {};
+    // One file holds all three cycles' beats: read it strictly, because writing back "{}" after a failed read
+    // would erase the other cycles' beats and make the watchdog report them as late.
+    const hb = (await getJson<Heartbeat>(HEARTBEAT_KEY, { noCache: true, strict: true })) ?? {};
     hb[cycle] = { at: new Date().toISOString(), ok: report.ok, ms: report.ms };
     await putJson(HEARTBEAT_KEY, hb);
   } catch (e) {

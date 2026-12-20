@@ -5,6 +5,7 @@ import { codeDigits, looksLikeEmail, normalizeEmail, parsePendingSignIn, safeNex
 import { TRIAL_DAYS } from "@/components/auth/trial";
 import { REVERSE_TRIAL_DAYS } from "@/lib/plans";
 import { clerkCode, clerkMessage, isAlreadySignedIn, isUnknownAddress, needsNewCode, CLERK_COPY } from "@/lib/clerkError";
+import { safePath } from "@/lib/billing/http";
 
 describe("safeNext (where the sheet sends you after signing in)", () => {
   it("keeps same-origin paths with their query and hash", () => {
@@ -23,6 +24,24 @@ describe("safeNext (where the sheet sends you after signing in)", () => {
   it("never sends you back into the sheet", () => {
     expect(safeNext("/pricing?signin=1&next=%2Fdashboard&plan=pro")).toBe("/pricing?plan=pro");
   });
+  it("rejects paths that only become protocol-relative once the URL parser has folded their dot segments", () => {
+    for (const bad of ["/.//evil.com", "/..//evil.com", "/%2e//evil.com", "/%2E%2e//evil.com", "/./\\evil.com", "/a/..//evil.com", "/a/%2e%2e//evil.com", "/././/evil.com/x?y=1#z", "/.//evil.com?signin=1"]) {
+      expect(safeNext(bad), bad).toBeNull();
+    }
+  });
+  it("whatever it returns stays on this site when read as an address again", () => {
+    const inputs = ["/pricing?plan=pro&interval=month", "/dashboard#x", "/a//b", "/a/./b/../c", "/brands/acme?q=%2F%2Fevil.com", "/checkout/success?session_id=cs_test_1", "/x#//evil.com"];
+    for (const input of inputs) {
+      const out = safeNext(input);
+      expect(out, input).not.toBeNull();
+      expect(out!.startsWith("/") && !out!.startsWith("//") && !out!.includes("\\"), input).toBe(true);
+      expect(new URL(out!, "https://patronwire.com").origin, input).toBe("https://patronwire.com");
+    }
+    expect(safeNext("/pricing?plan=pro&interval=month")).toBe("/pricing?plan=pro&interval=month");
+    expect(safeNext("/pricing?plan=pro&interval=month&promo=LAUNCH20")).toBe("/pricing?plan=pro&interval=month&promo=LAUNCH20");
+    expect(safeNext("/dashboard#x")).toBe("/dashboard#x");
+    expect(safeNext("/a/./b/../c")).toBe("/a/c");
+  });
 });
 
 describe("sign-in links", () => {
@@ -35,6 +54,24 @@ describe("sign-in links", () => {
     expect(withSignIn("/brands?q=nord", "/dashboard")).toBe("/brands?q=nord&signin=1&next=%2Fdashboard");
     expect(withoutSignIn("/brands?q=nord&signin=1&next=%2Fdashboard#top")).toBe("/brands?q=nord#top");
     expect(withoutSignIn("https://patronwire.com/?signin=1")).toBe("/");
+  });
+  it("never carries an off-site next, and never hands history a protocol-relative path", () => {
+    expect(signInHref("/.//evil.com")).toBe("?signin=1");
+    expect(withSignIn("/pricing", "/a/..//evil.com")).toBe("/pricing?signin=1");
+    expect(withSignIn("https://patronwire.com//evil.com/x?y=1")).toBe("/evil.com/x?y=1&signin=1");
+    expect(withoutSignIn("https://patronwire.com//evil.com?signin=1")).toBe("/evil.com");
+  });
+});
+
+describe("safePath (where the billing portal sends you back)", () => {
+  it("keeps paths on this site", () => {
+    expect(safePath("/dashboard?tab=plan")).toBe("/dashboard?tab=plan");
+    expect(safePath("/pricing#plan-pro")).toBe("/pricing#plan-pro");
+  });
+  it("rejects anything that is, or normalises to, another host", () => {
+    for (const bad of ["https://evil.com/", "//evil.com", "/\\evil.com", "/.//evil.com", "/..//evil.com", "/%2e//evil.com", "/a/..//evil.com", "/x\ny", "dashboard", "", null, 7, `/${"a".repeat(600)}`]) {
+      expect(safePath(bad), String(bad)).toBeNull();
+    }
   });
 });
 

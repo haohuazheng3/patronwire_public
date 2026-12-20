@@ -6,8 +6,7 @@
  * in a first-party cookie for 180 days; a Global Privacy Control signal counts as an opt-out.
  *
  * The snippet only ever loads on the production host over https: local runs, preview deployments and Lighthouse
- * builds would otherwise count as visitors (PickupChecker: local runs set NEXT_PUBLIC_SITE_URL to http://localhost
- * and their visits and dev-time errors landed in FlowGlance). The site key is NEXT_PUBLIC_FLOWGLANCE_KEY, inlined at
+ * builds would otherwise count as visitors. The site key is NEXT_PUBLIC_FLOWGLANCE_KEY, inlined at
  * build time. identify() happens in Analytics.tsx for signed-in members; it and the landing's ai_source wait for
  * releaseAnalytics() (lib/track.ts fires ANALYTICS_ON_EVENT), so a visitor who accepts later in the visit gets both
  * without a reload.
@@ -27,7 +26,8 @@ function writeCookie(name: string, value: string) {
 }
 
 function loadFlowGlance() {
-  const key = process.env.NEXT_PUBLIC_FLOWGLANCE_KEY;
+  // Trimmed: a value pasted into the hosting dashboard with a trailing newline sent "%0A" with every event (404).
+  const key = process.env.NEXT_PUBLIC_FLOWGLANCE_KEY?.trim();
   if (!key || location.protocol !== "https:" || location.hostname !== SITE_HOST || document.getElementById(SNIPPET_ID)) return;
   const s = document.createElement("script");
   s.id = SNIPPET_ID;
@@ -93,9 +93,9 @@ export function Consent() {
   return (
     <div role="region" aria-label="Analytics consent" className="fixed inset-x-3 z-[60] sm:inset-x-auto sm:right-5 sm:w-[380px]" style={{ bottom: "calc(env(safe-area-inset-bottom) + 12px)" }}>
       <div className="pane fade-in p-5">
-        <p className="font-semibold text-ink">May we count your visit?</p>
+        <p className="font-semibold text-ink">May we record how you use this site?</p>
         <p className="mt-1.5 text-sm leading-relaxed text-ink-2">
-          We use FlowGlance, our only analytics tool, to see which pages help creators. Nothing loads unless you accept.{" "}
+          FlowGlance, our only analytics tool, records the pages you open, what you click, how far you scroll and what you enter in forms. Nothing loads unless you accept.{" "}
           <PendingLink href="/privacy#analytics" className="underline underline-offset-2 hover:text-ink">
             Details
           </PendingLink>

@@ -1,6 +1,6 @@
 /** Four plans from lib/plans.ts, prices as plain HTML text (answer engines read them; never images). */
 import { PendingLink } from "@/components/ui/PendingLink";
-import { PLANS, PLAN_ORDER } from "@/lib/plans";
+import { PLANS, PLAN_ORDER, REVERSE_TRIAL_DAYS } from "@/lib/plans";
 
 export function PricingTeaser() {
   return (
@@ -32,7 +32,7 @@ export function PricingTeaser() {
         );
       })}
       <p className="text-sm text-ink-3 sm:col-span-2 lg:col-span-4">
-        New accounts get 7 days of Pro, no card needed. <PendingLink href="/pricing" className="font-medium text-ink underline decoration-line-2 underline-offset-4">Compare every plan</PendingLink>
+        New accounts get {REVERSE_TRIAL_DAYS} days of Pro, no card needed. <PendingLink href="/pricing" className="font-medium text-ink underline decoration-line-2 underline-offset-4">Compare every plan</PendingLink>
       </p>
     </div>
   );

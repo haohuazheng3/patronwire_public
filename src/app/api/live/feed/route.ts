@@ -1,5 +1,5 @@
 /**
- * GET /api/live/feed?cursor= → { items: SponsorshipRow[], plan, nextCursor } (docs/contracts.md).
+ * GET /api/live/feed?cursor= → { items: SponsorshipRow[], plan, nextCursor } (the API contract).
  * Paid members only: the feed without the 7-day public delay. Free members and visitors get 402 (the contract
  * names both); visitors are answered from the Clerk session alone, without touching the database.
  */

@@ -1,18 +1,19 @@
 import type { Metadata } from "next";
 import { PendingLink } from "@/components/ui/PendingLink";
 import { getStats } from "@/lib/public/data";
-import { CATEGORY_SENTENCE } from "@/lib/seo/siteLd";
-import { CONTACT_EMAIL, CONTENT_UPDATED, LAUNCH_YEAR, PRICE_FROM, SOURCE_SUMMARY } from "@/content/site";
+import { BRAND_ONE_LINER, BRAND_SHORT } from "@/content/brand";
+import { CONTACT_EMAIL, CONTENT_UPDATED, LAUNCH_YEAR, OPERATOR, PRICE_FROM, SOURCE_CADENCE, SOURCE_SUMMARY, TRIAL_DAYS } from "@/content/site";
 import { PLANS } from "@/lib/plans";
 import { fmtDate, fmtInt } from "@/lib/public/format";
 import { pageMeta } from "@/lib/seo/meta";
 import { ProsePage } from "@/components/public/Prose";
 
+// Regenerated hourly for the Coverage row, which reads the published stats snapshot.
 export const revalidate = 3600;
 
 export const metadata: Metadata = pageMeta({
   title: "About PatronWire — sponsorship intelligence for independent creators",
-  description: CATEGORY_SENTENCE,
+  description: "What PatronWire is, where its sponsorship data comes from, how often each source is read, what it costs, who runs it and how to get in touch.",
   path: "/about",
 });
 
@@ -25,20 +26,22 @@ export default async function AboutPage() {
       : null;
 
   const facts: [string, React.ReactNode][] = [
-    ["What it is", "Sponsorship intelligence and alerts for independent creators: which brands sponsor podcasts and newsletters, the public evidence, and the programs you can apply to."],
+    ["What it is", BRAND_SHORT],
+    ["Operated by", <>{OPERATOR} Contact: <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></>],
     ["Sources", SOURCE_SUMMARY.map((s) => s.name).join(", ") + "."],
-    ...(coverage ? ([["Coverage", <>{coverage} — <PendingLink href="/stats">live counts</PendingLink></>]] as [string, React.ReactNode][]) : []),
+    ["How often we read them", <>{SOURCE_CADENCE} <PendingLink href="/methodology#cadence">The schedule for each source</PendingLink></>],
+    ...(coverage ? ([["Coverage", <>{coverage} — <PendingLink href="/stats">current counts</PendingLink></>]] as [string, React.ReactNode][]) : []),
     ["Pricing", <>Free plan; paid plans from ${PRICE_FROM}/month (Scout), ${PLANS.pro.monthly} (Pro) and ${PLANS.studio.monthly} (Studio). <PendingLink href="/pricing">Pricing</PendingLink></>],
-    ["Free plan", `Yes — a weekly digest of new sponsors in your niche, ${PLANS.free.limits.rules} alert rule, ${PLANS.free.limits.instantPerMonth} instant alert a month and ${PLANS.free.limits.profileViewsPerMonth} full brand profiles a month. New accounts get 7 days of Pro, no card needed.`],
+    ["Free plan", `Yes — a weekly digest of new sponsors in your niche, ${PLANS.free.limits.rules} alert rule, ${PLANS.free.limits.instantPerMonth} instant alert a month and ${PLANS.free.limits.profileViewsPerMonth} full brand profiles a month. New accounts get ${TRIAL_DAYS} days of Pro, no card needed.`],
     ["Launched", String(LAUNCH_YEAR)],
     ["Contact", <a key="c" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>],
   ];
 
   return (
     <ProsePage title="About PatronWire" eyebrow="About" path="/about" updated={CONTENT_UPDATED}>
-      <p>{CATEGORY_SENTENCE}</p>
+      <p>{BRAND_ONE_LINER}</p>
       <p>
-        Independent creators usually find sponsors by guessing: pitching brands that never pay people their size, or hearing about a program after it fills up. Meanwhile the evidence is public — in show notes, newsletter sponsor blocks and brands&apos; own program pages — just scattered across thousands of places. PatronWire reads those places every hour, ties every mention to the right brand, and keeps the receipts.
+        Independent creators usually find sponsors by guessing: pitching brands that never pay people their size, or hearing about a program after it fills up. Meanwhile the evidence is public — in show notes, newsletter sponsor blocks and brands&apos; own program pages — just scattered across thousands of places. PatronWire reads those places on a schedule — feeds in hourly runs, program pages in a daily run — ties every mention to the right brand, and keeps the receipts.
       </p>
 
       <h2 id="facts">Key facts</h2>

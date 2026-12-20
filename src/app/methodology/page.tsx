@@ -2,16 +2,14 @@ import type { Metadata } from "next";
 import { PendingLink } from "@/components/ui/PendingLink";
 import { AUDIENCE_BANDS, CONFIDENCE, SPONSORSHIP_KIND_NAME } from "@/lib/intel/taxonomy";
 import { PUBLIC_DELAY_DAYS } from "@/lib/readmodel/types";
-import { CONTENT_UPDATED, SOURCE_SUMMARY } from "@/content/site";
+import { CONTENT_UPDATED, SOURCE_CADENCE, SOURCE_SUMMARY } from "@/content/site";
 import { SIZE_SOURCES } from "@/content/size";
 import { pageMeta } from "@/lib/seo/meta";
 import { ProsePage } from "@/components/public/Prose";
 
-export const revalidate = 86400;
-
 export const metadata: Metadata = pageMeta({
   title: "Methodology — how PatronWire detects creator sponsorships",
-  description: `What counts as a sponsorship, the public sources we read and on what terms, our confidence thresholds (${CONFIDENCE.public} to publish), the ${PUBLIC_DELAY_DAYS}-day public delay, and what we can't see.`,
+  description: `What counts as a sponsorship, which public sources we read and how often, the score needed to publish, the ${PUBLIC_DELAY_DAYS}-day public delay, and what we can't see.`,
   path: "/methodology",
 });
 
@@ -37,8 +35,9 @@ export default function MethodologyPage() {
           <ul className="space-y-1.5 text-ink-2">
             <li><a href="#what-counts" className="hover:text-ink">What counts</a></li>
             <li><a href="#sources" className="hover:text-ink">Sources and terms</a></li>
+            <li><a href="#cadence" className="hover:text-ink">How often we read them</a></li>
             <li><a href="#confidence" className="hover:text-ink">Confidence</a></li>
-            <li><a href="#delay" className="hover:text-ink">The 7-day public window</a></li>
+            <li><a href="#delay" className="hover:text-ink">The {PUBLIC_DELAY_DAYS}-day public window</a></li>
             <li><a href="#sizes" className="hover:text-ink">Creator sizes</a></li>
             <li><a href="#programs" className="hover:text-ink">Program terms</a></li>
             <li><a href="#limits" className="hover:text-ink">What we can&apos;t see</a></li>
@@ -79,6 +78,21 @@ export default function MethodologyPage() {
         We do not use private data, logged-in pages, scraped social networks, or third-party data brokers. We never collect personal contact details; the only emails we show are role addresses a brand publishes for creators (like partnerships@), and only to paid members.
       </p>
 
+      <h2 id="cadence">How often we read each source</h2>
+      <p>
+        Not everything is read every hour. {SOURCE_CADENCE} Within a run, each source has its own schedule:
+      </p>
+      <ul>
+        {SOURCE_SUMMARY.map((s) => (
+          <li key={s.name}>
+            <strong>{s.name}.</strong> {s.cadence}
+          </li>
+        ))}
+      </ul>
+      <p>
+        Each run has a time limit and reads a limited number of feeds and pages; when more are due than fit, the rest wait for the next run. A feed or page that fails to load is retried at growing intervals — up to 7 days for a feed, 14 days for a program page. So the time between a sponsor appearing in public and appearing here ranges from under an hour to a few days, depending on the source. After each hourly run we publish a new snapshot, and public pages are rebuilt from it; the <PendingLink href="/stats">stats page</PendingLink> shows when the latest one was made.
+      </p>
+
       <h2 id="confidence">Confidence thresholds</h2>
       <p>Each detection gets a confidence score from 0 to 100 based on how explicit the signal is: a written “sponsored by” beats a link with a sponsor code, which beats a brand mention near the word “partner”. The score decides where a sponsorship appears:</p>
       <div className="not-prose overflow-x-auto">
@@ -109,7 +123,7 @@ export default function MethodologyPage() {
 
       <h2 id="delay">The {PUBLIC_DELAY_DAYS}-day public window</h2>
       <p>
-        Public pages show a sponsorship once the content it appeared in is {PUBLIC_DELAY_DAYS} days old: we date every sponsorship by when the episode, issue or post was published, so one we find later (in an older episode, say) appears on public pages straight away. Paid plans see new ones the hour we find them and get alerts. Public pages show how many newer ones are waiting, so you know the delay is real and not missing data. Pages are rebuilt every hour.
+        Public pages show a sponsorship once the content it appeared in is {PUBLIC_DELAY_DAYS} days old: we date every sponsorship by when the episode, issue or post was published, so one we find later (in an older episode, say) appears on public pages straight away. Paid plans see new ones the hour we find them and get alerts. Public pages show how many newer ones are waiting, so you know the delay is real and not missing data. Public pages are rebuilt after each hourly run.
       </p>
 
       <h2 id="sizes">Creator sizes</h2>
@@ -125,7 +139,7 @@ export default function MethodologyPage() {
 
       <h2 id="programs">Program terms</h2>
       <p>
-        Program pages list only the terms a program states — pay model, rates, caps, commission, cookie window, requirements. Each term shows the page it came from and the date we checked it. When two sources disagree we show both as conflicting instead of picking one. Programs whose terms we couldn&apos;t read with high confidence wait for a person to review them before they&apos;re published; programs a person has checked are marked “verified”. We re-check programs regularly and record every change (members on Pro see the history).
+        Program pages list only the terms a program states — pay model, rates, caps, commission, cookie window, requirements. Each term shows the page it came from and the date we checked it. When two sources disagree we show both as conflicting instead of picking one. Programs whose terms we couldn&apos;t read with high confidence wait for a person to review them before they&apos;re published; programs a person has checked are marked “verified”. We re-check each program page every one to two days and record every change (members on Pro see the history).
       </p>
 
       <h2 id="limits">What we can&apos;t see</h2>

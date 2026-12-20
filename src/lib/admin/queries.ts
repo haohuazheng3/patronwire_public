@@ -36,7 +36,7 @@ export async function syncBufferedErrors(budgetMs = 4_000): Promise<void> {
 
 /* ------------------------------------------------------------------ overview */
 
-/** The project's storage limit on Neon's free plan (CLAUDE.md: 1 GB): the overview shows how close we are. */
+/** The project's storage limit on Neon's free plan (internal notes: 1 GB): the overview shows how close we are. */
 export const DB_LIMIT_BYTES = 1024 ** 3;
 
 export interface TableSize {

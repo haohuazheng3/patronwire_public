@@ -3,13 +3,11 @@ import { CONTACT_EMAIL, CONTENT_UPDATED } from "@/content/site";
 import { pageMeta } from "@/lib/seo/meta";
 import { ProsePage } from "@/components/public/Prose";
 
-export const revalidate = 86400;
-
 const UA = "PatronWireBot/1.0 (+https://patronwire.com/bot)";
 
 export const metadata: Metadata = pageMeta({
   title: "PatronWireBot — our crawler, and how to control it",
-  description: "PatronWireBot reads public podcast feeds, newsletter archives and brand program pages. It follows robots.txt, fetches one page per site at a time with at least a second between requests, and backs off when asked to.",
+  description: "PatronWireBot reads public podcast and newsletter feeds and brand program pages. It follows robots.txt, waits between requests and backs off when asked to.",
   path: "/bot",
 });
 
@@ -39,6 +37,7 @@ export default function BotPage() {
         <li><strong>robots.txt is respected</strong>, including <code>Disallow</code> rules for <code>PatronWireBot</code> or <code>*</code>.</li>
         <li><strong>One request at a time per site</strong>, with at least one second between requests.</li>
         <li><strong>Backs off</strong> exponentially when a site answers <code>429 Too Many Requests</code>.</li>
+        <li><strong>How often it comes back:</strong> to a feed, between every few hours and once a week, depending on how often the feed publishes; to a program page, about once a day; to a job board, once a week at most.</li>
       </ul>
 
       <h2 id="block">How to block or limit it</h2>

@@ -208,7 +208,7 @@ const IMPACT_DOMAINS = new Set(["sjv.io", "pxf.io", "7eer.net", "ojrq.net", "evy
 const NETWORK_DOMAINS = new Set(["partnerstack.com", "partnerlinks.io", "impact.com", "impactradius.com", "impactradius-event.com"]);
 
 /**
- * Hosts we never request, whatever the caller (CLAUDE.md "source compliance"): PartnerStack (code of conduct 4(b))
+ * Hosts we never request, whatever the caller (internal notes "source compliance"): PartnerStack (code of conduct 4(b))
  * and its link domain, Impact and every Impact tracking domain (identified by link fingerprint only), LinkedIn,
  * YouTube (official API only, never pages), SponsorBlock, TikHub. Substack hosts are allowed only for RSS feeds.
  * Matched on the host and every parent domain.

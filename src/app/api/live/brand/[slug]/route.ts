@@ -1,6 +1,6 @@
 /**
  * GET /api/live/brand/[slug] → { fresh: SponsorshipRow[] } — the brand's sponsorships inside the public delay
- * window (docs/contracts.md). Paid plans only: Free → 402, visitors → 401.
+ * window (the API contract). Paid plans only: Free → 402, visitors → 401.
  */
 import { auth } from "@clerk/nextjs/server";
 import { ensureUser, unauthorized } from "@/lib/auth";

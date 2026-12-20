@@ -22,8 +22,8 @@ export function EmptyState({
   const b =
     body ??
     (kind === "first-run"
-      ? "PatronWire publishes fresh data every hour. Check back within the hour — this page fills in by itself."
-      : "Try a broader filter, or check back after the next hourly update.");
+      ? "PatronWire publishes a new snapshot of its data after each hourly run. This page fills in by itself once the first one is out."
+      : "Try a broader filter, or check back after the next update.");
   return (
     <div className={`pane-2 flex flex-col items-start gap-3 p-6 sm:p-8 ${className}`} role="status">
       <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[.14em] text-ink-3">

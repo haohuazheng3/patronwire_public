@@ -1,8 +1,8 @@
 /**
  * Billing I/O: Stripe Checkout, the subscription mirror, plan changes, cancellation and the customer portal.
  * The rules themselves are pure and tested (lib/billing/core.ts, lib/billing/change.ts); this file talks to Stripe
- * and Postgres around them. Called only from signed-in routes, the success page and the Stripe webhook — never
- * from public traffic (CLAUDE.md: public pages never touch Neon).
+ * and Postgres around them. Called only from signed-in routes, the success page, the Stripe webhook and the daily
+ * reconciliation — never from public traffic (public pages never touch Neon).
  *
  * The Stripe account is shared with sibling products through an organisation key (lib/stripe.ts): everything we
  * create is tagged metadata.app = "patronwire", and that key may lack some read permissions, so every retrieve that
@@ -11,12 +11,12 @@
 import type Stripe from "stripe";
 import { and, eq, inArray, isNull, ne } from "drizzle-orm";
 import { db, schema } from "./db";
-import { stripe } from "./stripe";
+import { stripe, stripeConfigured } from "./stripe";
 import { env } from "./env";
 import { logOps } from "./ops";
 import { recordError, errorMessage } from "./errors";
 import { notifyOwner } from "./mail/send";
-import { getEntitlements, LIVE_STATUSES } from "./entitlements";
+import { getEntitlements, lapsed, LIVE_STATUSES } from "./entitlements";
 import { isPaidPlan, type Interval, type PaidPlanId } from "./plans";
 import {
   APP_TAG,
@@ -34,8 +34,9 @@ import {
 } from "./billing/core";
 import { changeTiming, type PlanPick } from "./billing/change";
 import { mergeStatus, mergeStatusSql, TERMINAL_STATUSES } from "./billing/status";
-import { checkoutIdempotencyKey, checkoutSessionParams, triageSessions } from "./billing/checkout";
+import { allowedPromo, checkoutIdempotencyKey, checkoutSessionParams, purchaseFacts, sessionVerdict, triageSessions, type AppliedPromo, type PurchaseFacts } from "./billing/checkout";
 import { NO_RESTORE, missedRestore, restoreMemory, restoreUpdate, type MissedRestore } from "./billing/restore";
+import { reverseCharge, type CancelResult, type ChargeLike, type ReversalDeps, type ReversalKind, type ReversalOptions, type ReversalOutcome } from "./billing/reversal";
 import type { BillingStatus, CheckoutResponse } from "./billing/types";
 
 const isLiveStatus = (s: string | null | undefined): boolean => (LIVE_STATUSES as readonly string[]).includes(s ?? "");
@@ -77,13 +78,34 @@ export type SubscriptionRecord = typeof schema.subscriptions.$inferSelect;
 /**
  * The subscription that grants the plan (active, trialing, past_due), or null. Should two be live at once (two
  * checkouts both paid), the highest plan wins (pickLiveSubscription), never just the one updated last.
+ *
+ * A row still marked live whose paid period ended days ago no longer grants anything (lib/entitlements.ts lapsed):
+ * the mirror missed that subscription's events. Whether it ended or renewed, only Stripe knows, so such a row is
+ * read again from Stripe before anything is decided on it — a renewed one gets its plan back at once, an ended one
+ * stops blocking a new checkout. If Stripe cannot be asked, the row is returned as it is: showing a plan that may be
+ * over is the lesser harm next to letting someone who is still paying open a second subscription.
  */
 export async function liveSubscription(userId: string): Promise<SubscriptionRecord | null> {
-  const rows = await db()
-    .select()
-    .from(schema.subscriptions)
-    .where(and(eq(schema.subscriptions.userId, userId), inArray(schema.subscriptions.status, [...LIVE_STATUSES])))
-    .limit(10);
+  const read = () =>
+    db()
+      .select()
+      .from(schema.subscriptions)
+      .where(and(eq(schema.subscriptions.userId, userId), inArray(schema.subscriptions.status, [...LIVE_STATUSES])))
+      .limit(10);
+  let rows = await read();
+  const stale = rows.filter((r) => lapsed(r));
+  if (stale.length > 0 && stripeConfigured()) {
+    let refreshed = false;
+    for (const r of stale) {
+      try {
+        const sub = await retrieveSubscription(r.id, "stale mirror");
+        if (sub && (await syncSubscription(sub)).ok) refreshed = true;
+      } catch (e) {
+        console.warn(`[billing] could not refresh the lapsed subscription ${r.id}: ${errorMessage(e)}`);
+      }
+    }
+    if (refreshed) rows = await read();
+  }
   return pickLiveSubscription(rows);
 }
 
@@ -96,7 +118,9 @@ export type { BillingStatus };
 
 /** What the pricing buttons and the plan panel need to know about the signed-in person. */
 export async function billingStatus(userId: string): Promise<BillingStatus> {
-  const [ent, sub, customerId] = await Promise.all([getEntitlements(userId), liveSubscription(userId), billingCustomerId(userId)]);
+  // The subscription first: reading it can repair a stale row, which the entitlements read after it then sees.
+  const sub = await liveSubscription(userId);
+  const [ent, customerId] = await Promise.all([getEntitlements(userId), billingCustomerId(userId)]);
   const paid = sub && isPaidPlan(sub.plan) ? sub : null;
   return {
     signedIn: true,
@@ -140,6 +164,13 @@ export async function syncSubscription(sub: Stripe.Subscription): Promise<SyncRe
   const col = schema.subscriptions.status;
   // Read only to notice a subscription going live (duplicate check below); the write does not depend on it.
   const [before] = await d.select({ status: col }).from(schema.subscriptions).where(eq(schema.subscriptions.id, row.id)).limit(1);
+  // A subscription that has ended, for an account that no longer exists: deleting an account cancels its
+  // subscription first and then erases its rows, and Stripe's "deleted" event arrives after that. Writing the row
+  // back would leave data about a person who asked to be erased.
+  if (!before && isTerminalStatus(row.status)) {
+    const [owner] = await d.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.id, row.userId)).limit(1);
+    if (!owner) return { ok: false, reason: "account_deleted" };
+  }
   const fields = {
     userId: row.userId,
     plan: row.plan,
@@ -244,9 +275,10 @@ interface Settled {
  * Before a new Checkout Session: the person's sessions from the last day (lib/billing/checkout.ts triageSessions).
  * A completed one whose subscription is live means they paid and our mirror has not caught up (late webhook,
  * success page closed): no second checkout. An open one for the same plan is reused; open ones for another plan
- * are expired, so two can never both be paid. The organisation key may not list sessions: then this is skipped.
+ * (or the same plan under another promotion code) are expired, so two can never both be paid. The organisation key
+ * may not list sessions: then this is skipped.
  */
-async function settleSessions(customerId: string, userId: string, pick: PlanPick): Promise<Settled> {
+async function settleSessions(customerId: string, userId: string, pick: PlanPick, promo: string | null): Promise<Settled> {
   const s = stripe();
   const nowSec = Math.floor(Date.now() / 1000);
   let listed: Stripe.Checkout.Session[];
@@ -258,7 +290,7 @@ async function settleSessions(customerId: string, userId: string, pick: PlanPick
     await logOps("billing", "info", "stripe checkout: session list not permitted, skipping the duplicate guard", { userId });
     return { expired: [] };
   }
-  const t = triageSessions(listed, userId, pick, nowSec);
+  const t = triageSessions(listed, userId, pick, nowSec, promo);
   for (const c of t.completed) {
     const sub = await retrieveSubscription(c.subscriptionId, "checkout guard");
     if (sub && isLiveStatus(sub.status)) {
@@ -287,14 +319,42 @@ async function settleSessions(customerId: string, userId: string, pick: PlanPick
 }
 
 /**
+ * The promotion code a checkout may carry: the requested one if this site's list has it (STRIPE_PROMO_CODES) and
+ * Stripe knows it as active, else none. A code that is not on the list is dropped without a word, like one that is
+ * misspelt: the request is never told which codes exist. A failed lookup also means no code — the discount is a
+ * bonus, and Checkout shows the price before anything is paid.
+ */
+async function resolvePromo(requested: unknown, userId: string): Promise<AppliedPromo | null> {
+  const code = allowedPromo(requested, env.stripePromoCodes());
+  if (!code) return null;
+  try {
+    const found = await stripe().promotionCodes.list({ code, active: true, limit: 1 });
+    const hit = found.data[0];
+    if (hit && hit.code.toLowerCase() === code.toLowerCase()) return { code, id: hit.id };
+    await logOps("billing", "warn", "checkout: a promotion code on the site's list is not active on Stripe", { userId, code });
+  } catch (e) {
+    await logOps("billing", "warn", `checkout: promotion code lookup failed, opening without it: ${errorMessage(e)}`, { userId, code });
+  }
+  return null;
+}
+
+/** Stripe refused the session because of its discount (a code that ran out, or is not valid for this customer). */
+function isPromoRefusal(e: unknown): boolean {
+  const err = e as { type?: string; param?: string; message?: string } | null;
+  if (err?.type !== "StripeInvalidRequestError") return false;
+  return (typeof err.param === "string" && err.param.startsWith("discounts")) || /promotion code|coupon/i.test(err.message ?? "");
+}
+
+/**
  * A Stripe Checkout Session for a paid plan: its hosted URL, or where to go instead when the person turns out to
  * have paid already. One session per person and plan at a time (settleSessions, plus an idempotency key for two
- * requests at the same instant).
+ * requests at the same instant). `promo` is whatever the request asked for; only a code on this site's list is used.
  */
-export async function createCheckout(user: { id: string; email: string }, pick: PlanPick): Promise<CheckoutResponse> {
+export async function createCheckout(user: { id: string; email: string }, pick: PlanPick, opts: { promo?: unknown } = {}): Promise<CheckoutResponse> {
   const s = stripe();
   let customerId = await ensureCustomer(user.id, user.email);
-  const settled = await settleSessions(customerId, user.id, pick);
+  const promo = await resolvePromo(opts.promo, user.id);
+  const settled = await settleSessions(customerId, user.id, pick, promo?.code ?? null);
   if (settled.redirect) {
     await logOps("billing", "info", "checkout skipped: already paid", { userId: user.id, plan: pick.plan, interval: pick.interval });
     return { url: null, redirect: settled.redirect };
@@ -303,35 +363,60 @@ export async function createCheckout(user: { id: string; email: string }, pick: 
     await logOps("billing", "info", "checkout resumed", { userId: user.id, plan: pick.plan, interval: pick.interval });
     return { url: settled.reuse };
   }
-  const create = (cid: string) =>
-    s.checkout.sessions.create(checkoutSessionParams({ userId: user.id, customerId: cid, pick, site: env.siteUrl() }), {
-      idempotencyKey: checkoutIdempotencyKey(user.id, cid, pick, settled.expired, Date.now()),
+  const create = (cid: string, withPromo: AppliedPromo | null) =>
+    s.checkout.sessions.create(checkoutSessionParams({ userId: user.id, customerId: cid, pick, site: env.siteUrl(), promo: withPromo }), {
+      idempotencyKey: checkoutIdempotencyKey(user.id, cid, pick, settled.expired, Date.now(), withPromo?.code ?? null),
     });
+  const open = async (cid: string): Promise<Stripe.Checkout.Session> => {
+    try {
+      return await create(cid, promo);
+    } catch (e) {
+      // On the list, but Stripe will not apply it to this person (used up, first purchase only…): the checkout
+      // still opens, at the full price its page shows.
+      if (!promo || !isPromoRefusal(e)) throw e;
+      await logOps("billing", "warn", `checkout: Stripe refused the promotion code, opening without it: ${errorMessage(e)}`, { userId: user.id, code: promo.code });
+      return create(cid, null);
+    }
+  };
   let session: Stripe.Checkout.Session;
   try {
-    session = await create(customerId);
+    session = await open(customerId);
   } catch (e) {
     // The stored customer no longer exists on Stripe (deleted, or a test-mode id): start a fresh one.
     if (!isMissing(e, "customer")) throw e;
     customerId = await ensureCustomer(user.id, user.email, true);
-    session = await create(customerId);
+    session = await open(customerId);
   }
   if (!session.url) throw new Error("Stripe did not return a checkout URL");
-  await logOps("billing", "info", "checkout started", { userId: user.id, plan: pick.plan, interval: pick.interval });
+  await logOps("billing", "info", "checkout started", { userId: user.id, plan: pick.plan, interval: pick.interval, ...(promo ? { promo: promo.code } : {}) });
   return { url: session.url };
 }
 
 export type CheckoutOutcome =
-  | { state: "active"; plan: PaidPlanId; interval: Interval; status: string; currentPeriodEnd: Date | null; cancelAtPeriodEnd: boolean }
+  | {
+      state: "active";
+      plan: PaidPlanId;
+      interval: Interval;
+      status: string;
+      currentPeriodEnd: Date | null;
+      cancelAtPeriodEnd: boolean;
+      /** What this session charged, for the analytics purchase event; null when Stripe gave no usable amount. */
+      purchase: PurchaseFacts | null;
+    }
+  /** Paid, and the subscription is not live in our records yet (Stripe is a moment behind, or the key cannot read it). */
   | { state: "pending"; plan: PaidPlanId | null; interval: Interval | null }
+  /** Stripe has not confirmed a payment: the checkout was never finished ("open"), or finished without one ("unpaid"). */
+  | { state: "unpaid"; reason: "open" | "unpaid"; plan: PaidPlanId | null; interval: Interval | null }
   /** The session lapsed unpaid, or the subscription it started has ended since. */
   | { state: "ended"; reason: "expired" | "ended"; plan: PaidPlanId | null; interval: Interval | null }
   | { state: "invalid" };
 
 /**
- * The success page verifies the session itself, so access unlocks even before the webhook lands: the session must
- * be ours (metadata.app) and this user's; its subscription is mirrored at once. Never trusts the query string for
- * the plan — only what Stripe says.
+ * The success page verifies the session itself, so access unlocks even before the webhook lands. Three things must
+ * hold before anything is mirrored or shown as unlocked (lib/billing/checkout.ts sessionVerdict): the session is
+ * ours (metadata.app) and this user's; Stripe marks it complete; and Stripe confirms the payment (paid, or nothing
+ * due). Opening the success link proves none of that by itself. Never trusts the query string for the plan — only
+ * what Stripe says.
  */
 export async function syncCheckoutSession(sessionId: string, userId: string): Promise<CheckoutOutcome> {
   if (!/^cs_[A-Za-z0-9_]{8,200}$/.test(sessionId)) return { state: "invalid" };
@@ -345,15 +430,16 @@ export async function syncCheckoutSession(sessionId: string, userId: string): Pr
     // Expanding the subscription needs a permission the organisation key may lack: the session alone, then.
     session = await s.checkout.sessions.retrieve(sessionId);
   }
-  const owner = session.metadata?.userId || session.client_reference_id;
-  if (!isOurs(session) || owner !== userId) return { state: "invalid" };
+  const verdict = sessionVerdict(session, userId);
+  if (verdict === "invalid") return { state: "invalid" };
   const plan = isPaidPlan(session.metadata?.plan) ? session.metadata.plan : null;
   const interval = isInterval(session.metadata?.interval) ? session.metadata.interval : null;
   const customerId = customerIdOf(session);
   if (customerId) await db().update(schema.users).set({ stripeCustomerId: customerId }).where(eq(schema.users.id, userId));
   // Stripe only sends people here once a session completes; an expired one is an old link, never paid.
-  if (session.status === "expired") return { state: "ended", reason: "expired", plan, interval };
-  if (session.status !== "complete" || !session.subscription) return { state: "pending", plan, interval };
+  if (verdict === "expired") return { state: "ended", reason: "expired", plan, interval };
+  if (verdict === "open" || verdict === "unpaid") return { state: "unpaid", reason: verdict, plan, interval };
+  if (!session.subscription) return { state: "pending", plan, interval };
 
   const subId = typeof session.subscription === "string" ? session.subscription : session.subscription.id;
   const sub = typeof session.subscription === "string" ? await retrieveSubscription(subId, "checkout success") : session.subscription;
@@ -361,17 +447,138 @@ export async function syncCheckoutSession(sessionId: string, userId: string): Pr
     const r = await syncSubscription(sub);
     const status = r.ok ? r.row.status : sub.status;
     if (r.ok && isLiveStatus(status)) {
-      return { state: "active", plan: r.row.plan, interval: r.row.interval, status, currentPeriodEnd: r.row.currentPeriodEnd, cancelAtPeriodEnd: r.row.cancelAtPeriodEnd };
+      return {
+        state: "active",
+        plan: r.row.plan,
+        interval: r.row.interval,
+        status,
+        currentPeriodEnd: r.row.currentPeriodEnd,
+        cancelAtPeriodEnd: r.row.cancelAtPeriodEnd,
+        purchase: purchaseFacts(session, r.row),
+      };
     }
     if (isTerminalStatus(status)) return { state: "ended", reason: "ended", plan, interval };
   }
   // No read permission, or not live yet: the webhook may already have mirrored it.
   const [row] = await db().select().from(schema.subscriptions).where(and(eq(schema.subscriptions.id, subId), eq(schema.subscriptions.userId, userId))).limit(1);
   if (row && isPaidPlan(row.plan) && isLiveStatus(row.status)) {
-    return { state: "active", plan: row.plan, interval: isInterval(row.interval) ? row.interval : "month", status: row.status, currentPeriodEnd: row.currentPeriodEnd, cancelAtPeriodEnd: row.cancelAtPeriodEnd };
+    const rowInterval = isInterval(row.interval) ? row.interval : "month";
+    return {
+      state: "active",
+      plan: row.plan,
+      interval: rowInterval,
+      status: row.status,
+      currentPeriodEnd: row.currentPeriodEnd,
+      cancelAtPeriodEnd: row.cancelAtPeriodEnd,
+      purchase: purchaseFacts(session, { plan: row.plan, interval: rowInterval }),
+    };
   }
   if (row && isTerminalStatus(row.status)) return { state: "ended", reason: "ended", plan, interval };
   return { state: "pending", plan, interval };
+}
+
+/* ------------------------------------------------------------------ refunds and disputes */
+
+/**
+ * End a subscription on Stripe now — no proration, no final invoice — and mirror the result at once (the
+ * customer.subscription.deleted event that follows finds the row already terminal). Only ever a PatronWire
+ * subscription: the id may come from an invoice on the shared account. A missing permission is an answer, not an
+ * error, so the caller can tell the owner to do it by hand instead of failing forever.
+ */
+export async function cancelSubscriptionNow(subscriptionId: string): Promise<CancelResult> {
+  const s = stripe();
+  let sub: Stripe.Subscription;
+  try {
+    sub = await s.subscriptions.retrieve(subscriptionId);
+  } catch (e) {
+    if (isPermissionError(e)) return "denied";
+    throw e;
+  }
+  if (!isOurs(sub)) return "foreign";
+  if (isTerminalStatus(sub.status)) {
+    await syncSubscription(sub);
+    return "ended";
+  }
+  let canceled: Stripe.Subscription;
+  try {
+    canceled = await s.subscriptions.cancel(subscriptionId, { invoice_now: false, prorate: false });
+  } catch (e) {
+    if (isPermissionError(e)) return "denied";
+    // Someone else may have ended it between the read and the request (the owner in the dashboard, a second delivery).
+    const again = await s.subscriptions.retrieve(subscriptionId).catch(() => null);
+    if (!again || !isTerminalStatus(again.status)) throw e;
+    await syncSubscription(again);
+    return "ended";
+  }
+  await syncSubscription(canceled);
+  return "canceled";
+}
+
+/**
+ * The subscription on the invoice a charge paid: its id; null when the charge paid no subscription invoice;
+ * undefined when Stripe will not say (the organisation key may lack "Invoices Read", or the charge has no payment
+ * intent to look it up by). Charges carry no link to their invoice themselves.
+ */
+export async function subscriptionOfCharge(charge: ChargeLike): Promise<string | null | undefined> {
+  const pi = typeof charge.payment_intent === "string" ? charge.payment_intent : (charge.payment_intent?.id ?? null);
+  if (!pi) return undefined;
+  try {
+    const found = await stripe().invoicePayments.list({ payment: { type: "payment_intent", payment_intent: pi }, limit: 1, expand: ["data.invoice"] });
+    const ref = found.data[0]?.invoice;
+    if (!ref) return null;
+    const invoice = typeof ref === "string" ? await stripe().invoices.retrieve(ref) : ref;
+    if ("deleted" in invoice && invoice.deleted) return null;
+    const subRef = (invoice as Stripe.Invoice).parent?.subscription_details?.subscription;
+    return typeof subRef === "string" ? subRef : (subRef?.id ?? null);
+  } catch (e) {
+    if (isPermissionError(e)) return undefined;
+    throw e;
+  }
+}
+
+const reversalDeps: ReversalDeps = {
+  userByCustomer: async (customerId) => {
+    const [u] = await db().select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.stripeCustomerId, customerId)).limit(1);
+    return u ?? null;
+  },
+  subscriptionsOf: (userId) =>
+    db()
+      .select({ id: schema.subscriptions.id, status: schema.subscriptions.status, currentPeriodEnd: schema.subscriptions.currentPeriodEnd })
+      .from(schema.subscriptions)
+      .where(eq(schema.subscriptions.userId, userId))
+      .limit(50),
+  subscriptionOfCharge,
+  cancelNow: cancelSubscriptionNow,
+  notify: notifyOwner,
+  log: (level, message, data) => logOps("billing", level, message, data),
+};
+
+/**
+ * A charge was refunded or is disputed (lib/billing/reversal.ts): a refund in full, or any dispute, ends the
+ * subscription it paid for and tells the owner; a partial refund only tells the owner. Charges of other apps'
+ * customers are ignored. Called by the Stripe webhook and by the daily reconciliation.
+ */
+export function chargeReversed(charge: ChargeLike, kind: ReversalKind, opts?: ReversalOptions): Promise<ReversalOutcome> {
+  return reverseCharge(charge, kind, reversalDeps, opts);
+}
+
+/**
+ * A dispute was opened. The dispute names its charge but not the customer, so the charge is read first; when the
+ * key may not read charges there is no telling whose dispute it is, and it is left to the error inbox (Stripe
+ * emails the account about every dispute itself).
+ */
+export async function disputeOpened(dispute: Pick<Stripe.Dispute, "id" | "charge">): Promise<ReversalOutcome> {
+  let charge: ChargeLike;
+  if (typeof dispute.charge === "string") {
+    try {
+      charge = await stripe().charges.retrieve(dispute.charge);
+    } catch (e) {
+      if (!isPermissionError(e)) throw e;
+      await recordError("server", "stripe dispute: the key may not read charges, so a dispute cannot be matched to a member", { disputeId: dispute.id }, { route: "billing", severity: "warn" });
+      return { result: "ignored" };
+    }
+  } else charge = dispute.charge;
+  return reverseCharge(charge, "dispute", reversalDeps);
 }
 
 /* ------------------------------------------------------------------ plan changes */

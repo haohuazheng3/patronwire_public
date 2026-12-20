@@ -1,10 +1,15 @@
 import type { Metadata } from "next";
 import { PendingLink } from "@/components/ui/PendingLink";
-import { CONTACT_EMAIL, LEGAL_UPDATED, REFUND_WINDOW_DAYS } from "@/content/site";
+import { CONTACT_EMAIL, LEGAL_UPDATED, REFUND_WINDOW_DAYS, TRIAL_DAYS } from "@/content/site";
 import { pageMeta } from "@/lib/seo/meta";
 import { ProsePage } from "@/components/public/Prose";
 
-export const revalidate = 86400;
+/*
+ * The "Plans, trials and billing" list states what the billing code does. Keep in step with lib/plans.ts (trial and
+ * refund days), lib/billing/change.ts (when a plan change takes effect), lib/billing/checkout.ts (what Checkout
+ * charges: the plan price, no tax line), lib/billing/reversal.ts (a refund in full or a dispute ends the plan) and
+ * lib/billing/core.ts LIVE_STATUSES (a plan stays on while a failed renewal is retried).
+ */
 
 export const metadata: Metadata = pageMeta({
   title: "Terms of service",
@@ -29,18 +34,21 @@ export default function TermsPage() {
 
       <h2 id="plans">Plans, trials and billing</h2>
       <ul>
-        <li>Paid plans are billed in advance, monthly or yearly, through Stripe, and renew automatically until you cancel.</li>
-        <li>New accounts get 7 days of Pro features for free, with no card. When the trial ends the account moves to the Free plan unless you choose a paid plan.</li>
-        <li>You can cancel at any time from your account; the plan stays active until the end of the period you paid for.</li>
-        <li>Your first payment can be refunded within {REFUND_WINDOW_DAYS} days — see the <PendingLink href="/refunds">refund policy</PendingLink>.</li>
+        <li>Paid plans are billed in advance, monthly or yearly, through Stripe, and renew automatically until you cancel. What each plan includes, and its limits, are listed on the <PendingLink href="/pricing">pricing page</PendingLink>.</li>
+        <li>Prices are in US dollars. The price shown at checkout is the full amount we charge.</li>
+        <li>New accounts get {TRIAL_DAYS} days of Pro features for free, with no card. When the trial ends the account moves to the Free plan unless you choose a paid plan.</li>
+        <li>An upgrade starts at once, and you are charged the difference for the rest of the period you already paid for. Moving from monthly to yearly billing also starts at once, with the unused part of the month credited.</li>
+        <li>A downgrade starts at your next renewal; nothing is refunded or credited for the current period. A yearly plan can&apos;t be switched to monthly part-way through: turn off renewal and choose monthly when the year ends.</li>
+        <li>You can cancel at any time from your account; the plan stays active until the end of the period you paid for, then the account moves to the Free plan.</li>
+        <li>If a renewal payment fails, Stripe tries the payment again; your plan stays on meanwhile and ends if the payment still doesn&apos;t go through.</li>
+        <li>Your first payment can be refunded within {REFUND_WINDOW_DAYS} days — see the <PendingLink href="/refunds">refund policy</PendingLink>. A refund in full, or a payment dispute opened with your bank, ends the plan it paid for at once.</li>
         <li>Prices may change; we&apos;ll tell you by email at least 14 days before a change affects your next renewal.</li>
-        <li>Taxes are added where required.</li>
       </ul>
 
       <h2 id="use">Acceptable use</h2>
       <p>You may use PatronWire&apos;s data to research, pitch and work with brands and creators. You may not:</p>
       <ul>
-        <li>scrape, bulk-download or resell the data, or use automated tools to access the site beyond normal browsing (exports in your plan are fine for your own use);</li>
+        <li>scrape, bulk-download or resell the data, or use automated tools to access the site beyond normal browsing (copying facts into your own notes and pitches is fine);</li>
         <li>use the data to harass anyone, to send spam, or to build lists of people&apos;s personal contact details;</li>
         <li>present a sponsorship listed here as proof that anyone broke a rule — the data describes public disclosures, nothing more;</li>
         <li>try to get around plan limits, share accounts, or interfere with the service or other users.</li>

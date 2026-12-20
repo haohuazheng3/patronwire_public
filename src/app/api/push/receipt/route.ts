@@ -2,9 +2,9 @@ import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db, hasDatabase, schema } from "@/lib/db";
 import { env } from "@/lib/env";
 import { logOps } from "@/lib/ops";
-import { MemoryLimiter } from "@/lib/admin/clientErrors";
+import { memoryAllow } from "@/lib/rate-limit";
 import { readJson } from "@/lib/alerts/http";
-import { companionSeen, readReceipt, receivedAt } from "@/lib/push/receipt";
+import { RECEIPT_MAX_AGE_MS, companionSeen, readReceipt, receivedAt } from "@/lib/push/receipt";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -12,8 +12,12 @@ export const dynamic = "force-dynamic";
 const ps = schema.pushSubscriptions;
 const n = schema.notifications;
 const done = () => new Response(null, { status: 204, headers: { "cache-control": "no-store" } });
-/** Per device, in memory: a receipt is already signed by us, so this only bounds replays (no Neon write per request). */
-const limiter = new MemoryLimiter(600, 3_600_000);
+/**
+ * Receipts one device may bring to the database per hour, counted in memory. A device gets at most a few pushes an
+ * hour (alerts are capped, plus a digest and "Send a test"), each worth two posts; a flush of held receipts adds
+ * twenty at most.
+ */
+const PER_DEVICE_PER_HOUR = 120;
 
 /**
  * A device saying it received a push (public/sw.js). Body: { r: token, at?: ms, sv?: worker version }. The token was
@@ -22,18 +26,26 @@ const limiter = new MemoryLimiter(600, 3_600_000);
  * the push notifications of those matches as delivered. A body with `seen` is a declarative companion's report: logged
  * only. Always answers 204, quickly: WebKit stops a push handler after about 10 seconds.
  *
- * The token's signature is checked before anything touches Neon: this route is public, and a request that does not
- * carry a receipt we signed must cost no database write (a stray POST every few minutes would otherwise keep the
- * compute awake all month).
+ * This route writes Neon without a session, on purpose and only for a token we signed. It cannot ask for a session:
+ * the service worker posts a receipt when a push arrives, with the app closed, and the session cookie is a token that
+ * lives a minute and is renewed only by an open page — requiring it would drop the very receipts that tell a
+ * sleeping phone from a live one. The token is the credential instead: an HMAC over the device row, the matches and
+ * the send time, issued only inside a push the hourly cycle sent to a member's device, good for 24 hours. So the
+ * request is one we caused, it arrives while the cycle has the database awake anyway (a held receipt comes with the
+ * next push or when the member opens the app), and nothing a visitor can make up gets past the signature check, which
+ * runs before anything touches Neon. What a holder of a real token could still do is replay it: each token is taken
+ * to the database once per instance, and each device has an hourly allowance, both counted in memory.
  */
 export async function POST(req: Request) {
   if (!hasDatabase()) return done();
   const body = (await readJson(req, 4_000)) as { r?: unknown; at?: unknown; sv?: unknown; seen?: unknown } | null;
   const rec = readReceipt(body?.r, env.vapidPrivateKey());
   if (!rec) return done();
-  if (!limiter.allow(rec.subscriptionId)) return done();
-  const sv = typeof body?.sv === "string" ? body.sv.slice(0, 24) : null;
   const seen = companionSeen(body?.seen);
+  // One banner's token legitimately arrives twice: as the receipt and as its companion's report. Each once.
+  const once = `push-receipt:${seen ? "seen" : "got"}:${String(body?.r).slice(-22)}`;
+  if (!memoryAllow(`push-receipt:${rec.subscriptionId}`, PER_DEVICE_PER_HOUR, 3_600_000) || !memoryAllow(once, 1, RECEIPT_MAX_AGE_MS)) return done();
+  const sv = typeof body?.sv === "string" ? body.sv.slice(0, 24) : null;
   if (seen) {
     await logOps("web", "debug", "push companion report", { subscriptionId: rec.subscriptionId, ...seen, sv }).catch(() => undefined);
     return done();

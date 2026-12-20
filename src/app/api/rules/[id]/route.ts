@@ -2,9 +2,9 @@ import { and, eq } from "drizzle-orm";
 import { ensureUser, sessionUser, unauthorized } from "@/lib/auth";
 import { db, schema } from "@/lib/db";
 import { getEntitlements } from "@/lib/entitlements";
-import { badRequest, json, notFound, readJson, serverError, zodDetail } from "@/lib/alerts/http";
+import { badRequest, json, limitReached, notFound, readJson, serverError, zodDetail } from "@/lib/alerts/http";
 import { loadRules } from "@/lib/alerts/member";
-import { RulePatch, checkRuleForPlan } from "@/lib/alerts/ruleInput";
+import { RulePatch, channelsWith, checkRuleForPlan, checkRuleWebhook } from "@/lib/alerts/ruleInput";
 import { readFilters } from "@/lib/alerts/rules";
 
 export const runtime = "nodejs";
@@ -13,7 +13,11 @@ export const dynamic = "force-dynamic";
 const r = schema.alertRules;
 type Ctx = { params: Promise<{ id: string }> };
 
-/** Edit a rule: any of name, filters, cadence, paused. Kinds the rule already had may stay after a downgrade. */
+/**
+ * Edit a rule: any of name, filters, cadence, paused, webhookUrl (a URL sets the webhook, null removes it). Kinds the
+ * rule already had may stay after a downgrade. 402 {error:"limit", feature:"webhooks"} for a webhook URL on a plan
+ * without webhooks.
+ */
 export async function PATCH(req: Request, ctx: Ctx) {
   const u = await ensureUser();
   if (!u) return unauthorized();
@@ -29,9 +33,12 @@ export async function PATCH(req: Request, ctx: Ctx) {
     const before = readFilters(cur.filters);
     const check = checkRuleForPlan(ent.plan, p.filters ?? before, p.cadence ?? (cur.cadence as "instant" | "daily" | "weekly"), before.kinds);
     if (!check.ok) return badRequest(check.detail);
+    const hook = checkRuleWebhook(ent.plan, p.webhookUrl);
+    if (!hook.ok) return hook.reason === "plan" ? limitReached(0, 0, ent.plan, "webhooks") : badRequest(hook.detail);
     await d
       .update(r)
       .set({
+        ...(hook.change ? { webhookUrl: hook.change.webhookUrl, channels: channelsWith(cur.channels, hook.change.webhookUrl !== null) } : {}),
         ...(p.name !== undefined ? { name: p.name } : {}),
         ...(p.filters !== undefined ? { filters: { ...check.filters } } : {}),
         ...(p.cadence !== undefined ? { cadence: check.cadence } : {}),

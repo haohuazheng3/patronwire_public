@@ -55,7 +55,7 @@ const ROWS: { [K in keyof PlanLimits]: RowSpec<K> } = {
   brandFollows: { label: "Brands you can follow", help: "Every new sponsorship or program change from these brands alerts you.", cell: count },
   creatorFollows: { label: "Creators you can follow", help: "Competitor channels, shows and newsletters whose new sponsors you want to see.", cell: count },
   historyDays: { label: "Sponsorship history", help: "How far back brand and creator pages go.", cell: (d) => text(historyText(d)) },
-  // Partnership contacts are paid-only (GET /api/brand/[slug]/contact answers 402 on Free, docs/contracts.md).
+  // Partnership contacts are paid-only (GET /api/brand/[slug]/contact answers 402 on Free).
   profileViewsPerMonth: { label: "Full brand profiles", help: "Program details and every sponsored creator (partnership email on paid plans).", cell: perMonth },
   spendSignals: { label: "Spend signals", help: "Alerts when a brand starts hiring for creator marketing or goes on a sponsoring spree — early signs it has budget.", cell: (on) => ({ kind: "bool", on }) },
   outlets: { label: "Your outlets", help: "Your own channels, podcasts or newsletters, each matched to brands separately.", cell: count },

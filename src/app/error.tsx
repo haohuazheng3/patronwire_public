@@ -2,9 +2,13 @@
 /**
  * Route-level error screen. Reports once to POST /api/errors ({message, stack?, url?, kind}) and offers a retry
  * (re-fetches the segment) plus a way home. The layout (header, footer) stays in place.
+ *
+ * One kind of error is not shown or reported the first time: a script file of the previous deployment that is gone
+ * (lib/staleBuild.ts). The page reloads once to get the current build; only if that did not help is it an error.
  */
 import { useEffect, useRef, useState } from "react";
 import { PendingLink } from "@/components/ui/PendingLink";
+import { reloadForStaleBuild, staleBuildReloadPending } from "@/lib/staleBuild";
 
 function describe(error: unknown): { message: string; stack?: string; digest?: string } {
   if (error instanceof Error) {
@@ -18,10 +22,13 @@ export default function RouteError({ error, retry }: { error: unknown; reset: ()
   const sent = useRef(false);
   const [busy, setBusy] = useState(false);
   const info = describe(error);
+  // Decided once, at the first render: the effect below sets the once-only mark, which would flip the answer.
+  const [reloading] = useState(() => staleBuildReloadPending(error));
 
   useEffect(() => {
     if (sent.current) return;
     sent.current = true;
+    if (reloadForStaleBuild(error)) return;
     const body = JSON.stringify({
       message: (info.digest ? `[${info.digest}] ` : "") + info.message.slice(0, 500),
       stack: info.stack,
@@ -29,8 +36,9 @@ export default function RouteError({ error, retry }: { error: unknown; reset: ()
       kind: "client",
     });
     fetch("/api/errors", { method: "POST", headers: { "content-type": "application/json" }, body, keepalive: true }).catch(() => {});
-  }, [info.digest, info.message, info.stack]);
+  }, [error, info.digest, info.message, info.stack]);
 
+  if (reloading) return <div className="container-narrow py-16 sm:py-24" aria-busy="true" />;
   return (
     <div className="container-narrow py-16 sm:py-24">
       <section className="pane pane-xl p-8 text-center sm:p-12" role="alert">

@@ -1,5 +1,5 @@
 /**
- * Push delivery receipts (from PickupChecker, 2026-11-10). The push service's 201 only says it queued a push; whether
+ * Push delivery receipts. The push service's 201 only says it queued a push; whether
  * the phone got it is unknown. Each push carries a signed token naming the device row, the matches it reports and
  * when it was sent; the service worker posts the token back the moment the push arrives (public/sw.js), and
  * /api/push/receipt records it (notifications.delivered_at, push_subscriptions.last_delivered_at).

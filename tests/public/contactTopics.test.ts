@@ -13,7 +13,7 @@ vi.mock("@/lib/db", () => ({
   },
   schema: {},
 }));
-vi.mock("@/lib/rate-limit", () => ({ rateLimit: async () => true, clientIp: () => "203.0.113.7" }));
+vi.mock("@/lib/rate-limit", () => ({ rateLimit: async () => true, rateLimitStrict: async () => "ok", clientIp: () => "203.0.113.7" }));
 vi.mock("@/lib/errors", () => ({ errorMessage: (e: unknown) => String(e), recordError: async () => undefined }));
 vi.mock("@/lib/admin/notify", () => ({ notifyOwnerWithReply: async () => false }));
 

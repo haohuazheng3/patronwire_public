@@ -3,14 +3,16 @@
  * A plan card's action on /pricing.
  *  - Signed out: a link that opens the sign-in sheet and comes back to /pricing?plan=…&interval=…, where checkout
  *    continues by itself (PricingIntents).
- *  - Signed in, no paid plan: POST /api/billing/checkout, then off to Stripe (the button stays lit until it goes).
+ *  - Signed in, no paid plan: POST /api/billing/checkout, then off to Stripe (the button stays lit until it goes;
+ *    a second tap meanwhile does nothing — PricingContext lets one request through at a time).
  *  - Signed in with a paid plan: the current one says so; another opens the change review in place.
  */
 import { PLANS, planRank, type PaidPlanId, type PlanId } from "@/lib/plans";
 import { changeTiming, intervalWord, shortDate } from "@/lib/billing/change";
 import { signInHref } from "@/components/auth/signInState";
 import { PendingLink } from "@/components/ui/PendingLink";
-import { pricingNext, usePricing } from "./PricingContext";
+import { usePricing } from "./PricingContext";
+import { pricingNext } from "./promo";
 import { ChangeConfirm } from "./ChangeConfirm";
 
 const note = "mt-2 text-center text-xs leading-relaxed text-ink-3";
@@ -57,7 +59,7 @@ function FreeAction() {
 }
 
 function PaidAction({ plan }: { plan: PaidPlanId }) {
-  const { interval, billing, checkout, checkingOut, checkoutError, reviewing, setReviewing } = usePricing();
+  const { interval, billing, checkout, checkingOut, checkoutError, reviewing, setReviewing, promo } = usePricing();
   const name = PLANS[plan].name;
   const pick = { plan, interval };
   const lead = plan === "pro";
@@ -66,7 +68,7 @@ function PaidAction({ plan }: { plan: PaidPlanId }) {
   // Signed out, or Clerk still loading: the link works either way (signed in, the sheet just passes through).
   if (billing.signedIn !== true) {
     return (
-      <a href={signInHref(pricingNext(pick))} className={`btn ${lead ? "btn-primary" : "btn-ghost"} w-full`}>
+      <a href={signInHref(pricingNext(pick, promo))} className={`btn ${lead ? "btn-primary" : "btn-ghost"} w-full`}>
         Get {name}
       </a>
     );

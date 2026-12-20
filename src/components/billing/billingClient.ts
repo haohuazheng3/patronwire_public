@@ -26,8 +26,9 @@ async function post<T>(path: string, body: unknown, fallback: string): Promise<A
   };
 }
 
-export function postCheckout(pick: PlanPick) {
-  return post<{ url: string | null; redirect?: string }>("/api/billing/checkout", pick, "Checkout didn't open. Try again in a minute.");
+/** `promo` is the code the pricing link carried, sent as it is; the server applies it only if the site lists it. */
+export function postCheckout(pick: PlanPick, promo?: string | null) {
+  return post<{ url: string | null; redirect?: string }>("/api/billing/checkout", promo ? { ...pick, promo } : pick, "Checkout didn't open. Try again in a minute.");
 }
 
 export function postChange(pick: PlanPick) {

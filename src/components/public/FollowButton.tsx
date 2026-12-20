@@ -1,6 +1,6 @@
 "use client";
 /**
- * Follow a brand or creator: every event about it alerts you (POST/DELETE /api/follows, docs/contracts.md).
+ * Follow a brand or creator: every event about it alerts you (POST/DELETE /api/follows, the API contract).
  * Optimistic: the button flips the moment it is pressed and rolls back with a message if the server says no
  * (plan limit → 402 with a link to plans). Visitors go to the sign-in sheet and come back to this page.
  */

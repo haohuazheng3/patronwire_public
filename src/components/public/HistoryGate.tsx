@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PendingLink } from "@/components/ui/PendingLink";
 import { PLANS } from "@/lib/plans";
-import type { SponsorshipRow } from "@/lib/readmodel/types";
+import { PUBLIC_DELAY_DAYS, type SponsorshipRow } from "@/lib/readmodel/types";
 import { useBrandAccess } from "./BrandAccess";
 import { SponsorshipRows, SponsorshipSkeleton } from "./SponsorshipRows";
 import { Icon } from "./Icon";
@@ -90,7 +90,7 @@ export function HistoryGate({ slug, brandName, shownIds, moreLabel, signInHref }
       {load.s === "limit" && (
         <GateCard
           title={`You've opened ${load.used} of ${load.limit} free brand profiles this month`}
-          body={`Scout and above show every brand's full history, with no monthly limit and no 7-day delay.`}
+          body={`${PLANS.scout.name} and above show every brand's full history, with no monthly limit and no ${PUBLIC_DELAY_DAYS}-day delay.`}
           action={<PendingLink href="/pricing" className="btn btn-ink btn-sm">Compare plans</PendingLink>}
         />
       )}

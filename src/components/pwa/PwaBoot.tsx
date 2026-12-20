@@ -10,7 +10,7 @@
  *    hours after the server answered 401 (signed out: lib/push/client.ts signedOutRecently);
  *  - parks Chrome's install prompt on window for the install guide's "Install" button;
  *  - follows `navigate` messages from the worker (a notification tap on a window it cannot navigate itself).
- * Ported from PickupChecker.
+ * Ported from a sibling product.
  */
 import { useEffect } from "react";
 import {

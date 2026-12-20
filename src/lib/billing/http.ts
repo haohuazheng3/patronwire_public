@@ -1,4 +1,4 @@
-/** JSON responses for the billing routes, in the shapes docs/contracts.md fixes. Always private, never cached. */
+/** JSON responses for the billing routes, in the shapes the dashboard and pricing page rely on. Always private, never cached. */
 export const PRIVATE_HEADERS = { "cache-control": "private, no-store" } as const;
 
 export function json(data: unknown, status = 200): Response {
@@ -36,14 +36,25 @@ export function forbidden(): Response {
   return json({ error: "forbidden" }, 403);
 }
 
-/** A relative path on this site (no scheme, no protocol-relative //, no backslash tricks), else null. */
+/**
+ * A relative path on this site (no scheme, no protocol-relative //, no backslash tricks), else null. The URL parser
+ * folds dot segments ("/.//host" becomes "//host"), so the path is judged in its normalised form and returned in it.
+ */
 export function safePath(p: unknown): string | null {
   if (typeof p !== "string" || p.length > 512) return null;
-  if (!p.startsWith("/") || p.startsWith("//") || p.startsWith("/\\") || /[\u0000-\u001f\\]/.test(p)) return null;
-  return p;
+  if (!p.startsWith("/") || p.startsWith("//") || /[\u0000-\u001f\u007f\\]/.test(p)) return null;
+  const base = "https://patronwire.invalid";
+  let u: URL;
+  try {
+    u = new URL(p, base);
+  } catch {
+    return null;
+  }
+  if (u.origin !== base || u.pathname.startsWith("//") || u.pathname.includes("\\")) return null;
+  return `${u.pathname}${u.search}${u.hash}`;
 }
 
-/** Body of checkout / change: a paid plan and an interval (docs/contracts.md). */
+/** Body of checkout / change: a paid plan and an interval. */
 export function parsePlanPick(body: unknown): { plan: "scout" | "pro" | "studio"; interval: "month" | "year" } | null {
   const b = body as { plan?: unknown; interval?: unknown } | null;
   const plan = b?.plan;

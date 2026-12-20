@@ -26,8 +26,27 @@ export function storeTag(key: string): string {
   return `store:${key}`.slice(0, 250);
 }
 
-/** Read a JSON object; null when missing or unreadable. `revalidate` seconds for the data cache (default 3600). */
-export async function getJson<T>(key: string, opts: { revalidate?: number | false; noCache?: boolean } = {}): Promise<T | null> {
+/** The store answered, but not with the object or a clean 404 (network error, 5xx, bad JSON). */
+export class StoreReadError extends Error {
+  constructor(key: string, cause: string) {
+    super(`store read failed: ${key}: ${cause}`);
+    this.name = "StoreReadError";
+  }
+}
+
+const BUILDING = process.env.NEXT_PHASE === "phase-production-build";
+
+/**
+ * Read a JSON object; null when it does not exist. `revalidate` seconds for the data cache (default 3600).
+ *
+ * A failed read is not the same as a missing object. Cached (public page) reads retry once and then throw: a page
+ * render that fails keeps the previously generated page, whereas returning null would render an empty state or a
+ * 404 and cache that for the next hour — for visitors and for crawlers. Two exceptions return null instead: the
+ * build (a store hiccup must not block a deploy) and `noCache` reads (cron and admin callers treat "unreadable" as
+ * "not there yet" and write it again; those writes are idempotent). `strict` makes a `noCache` read throw as well,
+ * for the few read-modify-write callers where "unreadable" must not be mistaken for "empty".
+ */
+export async function getJson<T>(key: string, opts: { revalidate?: number | false; noCache?: boolean; strict?: boolean } = {}): Promise<T | null> {
   const r = remote();
   if (!r) {
     try {
@@ -36,18 +55,24 @@ export async function getJson<T>(key: string, opts: { revalidate?: number | fals
       return null;
     }
   }
-  try {
-    const res = await fetch(`${r.url}/o/${encodeURI(key)}`, {
-      headers: { authorization: `Bearer ${r.token}` },
-      ...(opts.noCache ? { cache: "no-store" as const } : { next: { revalidate: opts.revalidate ?? 3600, tags: ["rm", storeTag(key)] } }),
-    });
-    if (res.status === 404) return null;
-    if (!res.ok) throw new Error(`store GET ${key}: ${res.status}`);
-    return (await res.json()) as T;
-  } catch (e) {
-    console.error("[store] read failed", key, e instanceof Error ? e.message : e);
-    return null;
+  let failure = "";
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const res = await fetch(`${r.url}/o/${encodeURI(key)}`, {
+        headers: { authorization: `Bearer ${r.token}` },
+        ...(opts.noCache ? { cache: "no-store" as const } : { next: { revalidate: opts.revalidate ?? 3600, tags: ["rm", storeTag(key)] } }),
+      });
+      if (res.status === 404) return null;
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return (await res.json()) as T;
+    } catch (e) {
+      failure = e instanceof Error ? e.message : String(e);
+    }
   }
+  console.error("[store] read failed", key, failure);
+  if (opts.strict) throw new StoreReadError(key, failure);
+  if (opts.noCache || BUILDING) return null;
+  throw new StoreReadError(key, failure);
 }
 
 /** Write a JSON object (pretty-printing off). */

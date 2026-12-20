@@ -1,7 +1,6 @@
 "use client";
 /**
- * Loads the new version of the site into a page that was left open (PickupChecker, 2026-11-21: the Home Screen app
- * did not show a feature that was already live). An open page is pinned to the deployment it came from:
+ * Loads the new version of the site into a page that was left open. An open page is pinned to the deployment it came from:
  * router.refresh() and every link keep answering from the old build until the document itself is loaded again, which
  * a Home Screen app that is only ever sent to the background may not do for days.
  *
@@ -12,15 +11,14 @@
  *
  * It asks at once, too, when one of the page's own scripts or stylesheets fails to load, or a lazy chunk does: after a
  * deployment the old build's files are gone, and until the reload the page is half alive (a button whose code never
- * arrives does nothing). PickupChecker, 2026-11-25: FlowGlance showed about 500 such failures a week, each deployment
+ * arrives does nothing). A sibling product, 2026-11-25: FlowGlance showed about 500 such failures a week, each deployment
  * leaving some.
  *
  * The id comes from the server as a prop: Next.js writes it on <html data-dpl-id> too, but takes that attribute away
  * again once the page has started (seen in Chrome on production, 2026-11-21), so the DOM cannot be asked.
  *
  * It is the commit the build was made from (SITE_BUILD in next.config.ts), not Vercel's deployment id: the site is
- * normally built in GitHub Actions, where no deployment id exists at build time (PickupChecker, 2026-12-01 → 12-02:
- * /api/version answered "" and this watch did nothing). The question is one static file from the CDN, so asking
+ * normally built in GitHub Actions, where no deployment id exists at build time. The question is one static file from the CDN, so asking
  * often costs next to nothing.
  */
 import { useEffect } from "react";

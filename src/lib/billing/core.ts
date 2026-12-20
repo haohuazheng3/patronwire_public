@@ -106,7 +106,7 @@ interface EndFields {
 /**
  * The subscription is set to end (and will not renew). Stripe records that two ways: `cancel_at_period_end` (our
  * cancel button) and `cancel_at`, a time — what the customer portal sets, with cancel_at_period_end left false.
- * PickupChecker, 2026-11-15: reading only cancel_at_period_end kept a portal cancellation as "renewing".
+ * Reading only cancel_at_period_end would show a portal cancellation as "renewing".
  */
 export function endsScheduled(sub: EndFields): boolean {
   return Boolean(sub.cancel_at_period_end) || sub.cancel_at != null;

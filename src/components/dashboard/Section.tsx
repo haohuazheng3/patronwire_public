@@ -3,7 +3,7 @@
  * The dashboard's section block: a floating pane whose header row (icon, title, one-line summary, chevron) folds the
  * body away. Sections sharing a `group` are an accordion: opening one folds the others, so a tab is a short list of
  * rows with at most one body open. openSection(id) or a link to #id opens one and brings it into view.
- * Ported from PickupChecker.
+ * Ported from a sibling product.
  */
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 

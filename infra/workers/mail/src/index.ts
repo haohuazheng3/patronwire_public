@@ -5,17 +5,26 @@
  *              POSTed to APP_URL/api/inbox/ingest (bearer INBOX_INGEST_SECRET) with the receiving server's
  *              SPF/DKIM/DMARC verdicts, so /admin/inbox can check our own emails end to end. Never rejects mail.
  *  fetch()     POST /notify (bearer MAIL_WORKER_TOKEN) emails the owner through the send_email binding
- *              (Cloudflare Email Sending to the verified owner address: free, no third party). GitHub Actions
- *              health.yml calls it when the deep health check fails. GET /health → 200.
- *  scheduled() GET APP_URL/api/health (shallow: never wakes the database); on failure email the owner (at most
- *              every 2 hours while down) and once on recovery. Also reachable as POST /probe (bearer
- *              MAIL_WORKER_TOKEN): the account's Workers Free plan has no cron trigger left (PickupChecker uses
- *              all five), so wrangler.toml declares none — anything with a timer can call /probe instead.
+ *              (Cloudflare Email Sending to the verified owner address: free, no third party). The site, the deep
+ *              health check and the hourly uptime check (both GitHub Actions) call it. POST /probe (same bearer)
+ *              runs src/probe.ts on demand: shallow GET APP_URL/api/health (never wakes the database), 15 s
+ *              timeout, one retry; it emails the owner when the site goes down, every 6 hours while it stays down,
+ *              and once when it is back. GET /health → 200.
+ *  scheduled() Runs the same probe, but only when a cron trigger is attached, and none is: the Workers Free plan
+ *              allows 5 cron triggers per account and this account has none to spare. This worker is therefore not
+ *              what watches the site; the hourly uptime workflow of the public repository is.
  *
- * Written for the Workers Free plan: 10 ms CPU per request is plenty (one parse, one fetch).
+ * Probe state (down since / last email) is one small JSON object. With an R2 bucket bound as STATE it lives at
+ * ops/uptime-probe.json. Without the binding it is kept in the Cache API, which is best effort only: a cache entry
+ * stays in the data centre that wrote it, so the 6-hour limit and the recovery email can be missed when two calls
+ * land in different data centres. Enough for an on-demand call; a schedule would need the bucket.
+ *
+ * Written for the Workers Free plan: 10 ms CPU per invocation is plenty (one parse or one small JSON, the rest is
+ * waiting on fetch).
  */
 import PostalMime from "postal-mime";
 import { EmailMessage } from "cloudflare:email";
+import { runProbe, type ProbeOutcome, type ProbeState, type StateStore } from "./probe";
 
 export interface Env {
   APP_URL: string;
@@ -23,13 +32,18 @@ export interface Env {
   INBOX_INGEST_SECRET: string;
   MAIL_WORKER_TOKEN: string;
   OWNER_MAIL: { send(message: EmailMessage): Promise<void> };
+  /** Optional R2 bucket for the probe state. Unbound (the deployed configuration): Cache API, best effort. */
+  STATE?: R2Bucket;
 }
 
 const FROM = "alerts@patronwire.com";
 const FROM_DISPLAY = "PatronWire Ops";
 const MAX_BODY = 200_000;
-const REMIND_MS = 2 * 60 * 60 * 1000;
-const STATE_URL = "https://patronwire-mail.internal/health-state";
+/** Next to the site's own ops/heartbeat.json and ops/watchdog-alerted.json in the same bucket. */
+const STATE_KEY = "ops/uptime-probe.json";
+/** Cache API fallback: the key only has to be a URL; the entry expires after a week untouched. */
+const STATE_CACHE_URL = "https://patronwire-mail.internal/uptime-probe-state";
+const STATE_CACHE_TTL_SECONDS = 7 * 24 * 60 * 60;
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
@@ -105,33 +119,43 @@ const worker = {
   },
 
   async scheduled(_c: ScheduledController, env: Env, ctx: ExecutionContext) {
-    ctx.waitUntil(probe(env));
+    ctx.waitUntil(probe(env).then((r) => console.log("uptime probe", JSON.stringify(r))));
   },
 };
 
 export default worker;
 
-async function probe(env: Env) {
-  const cache = await caches.open("health");
-  const prev = (await (await cache.match(STATE_URL))?.json().catch(() => null)) as { down: boolean; since?: string; lastMail?: string } | null ?? { down: false };
-  let status = 0; let body = "";
-  try {
-    const r = await fetch(`${env.APP_URL}/api/health?cf=1`, { signal: AbortSignal.timeout(25000) });
-    status = r.status; body = (await r.text()).slice(0, 4000);
-  } catch (e) { body = String(e); }
-  const ok = status === 200;
-  const now = new Date();
-  let next = prev;
-  if (!ok) {
-    const last = prev.lastMail ? new Date(prev.lastMail).getTime() : 0;
-    if (!prev.down || now.getTime() - last > REMIND_MS) {
-      await sendOwner(env, `[PatronWire] /api/health returned ${status || "no response"}`, `GET ${env.APP_URL}/api/health failed from the Cloudflare probe.\n\n${body}`).catch((e) => console.error("mail failed", e));
-      next = { down: true, since: prev.since ?? now.toISOString(), lastMail: now.toISOString() };
-    }
-  } else if (prev.down) {
-    await sendOwner(env, "[PatronWire] Recovered: /api/health is OK again", `Down since ${prev.since ?? "?"}; OK at ${now.toISOString()}.`).catch(() => undefined);
-    next = { down: false };
-  }
-  await cache.put(STATE_URL, new Response(JSON.stringify(next), { headers: { "content-type": "application/json", "cache-control": "max-age=604800" } }));
-  return { ok, status };
+function r2State(bucket: R2Bucket): StateStore {
+  return {
+    async load() {
+      const hit = await bucket.get(STATE_KEY);
+      return hit ? ((await hit.json()) as ProbeState) : null;
+    },
+    async save(state) {
+      await bucket.put(STATE_KEY, JSON.stringify(state), { httpMetadata: { contentType: "application/json" } });
+    },
+  };
+}
+
+function cacheState(): StateStore {
+  // `caches.default` is the Workers global cache; the DOM lib's CacheStorage type does not know it.
+  const cache = (caches as unknown as { default: Cache }).default;
+  return {
+    async load() {
+      const hit = await cache.match(STATE_CACHE_URL);
+      return hit ? ((await hit.json()) as ProbeState) : null;
+    },
+    async save(state) {
+      await cache.put(STATE_CACHE_URL, new Response(JSON.stringify(state), { headers: { "content-type": "application/json", "cache-control": `max-age=${STATE_CACHE_TTL_SECONDS}` } }));
+    },
+  };
+}
+
+function probe(env: Env): Promise<ProbeOutcome> {
+  return runProbe({
+    url: `${env.APP_URL.replace(/\/$/, "")}/api/health`,
+    fetch: (url, init) => fetch(url, init),
+    mail: (subject, text) => sendOwner(env, subject, text),
+    state: env.STATE ? r2State(env.STATE) : cacheState(),
+  });
 }

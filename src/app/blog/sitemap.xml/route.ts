@@ -3,7 +3,10 @@ import { allPosts } from "@/lib/public/blog";
 import { urlsetXml } from "@/lib/public/xml";
 import { absUrl } from "@/lib/seo/meta";
 
-/** Blog sitemap, built once per deploy (an empty urlset until the first post). */
+/**
+ * Blog sitemap, built once per deploy. Until the first post it is an empty urlset, and the sitemap index
+ * (app/sitemap.xml) leaves it out.
+ */
 export const dynamic = "force-static";
 
 export async function GET() {

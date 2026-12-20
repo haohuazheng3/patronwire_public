@@ -579,7 +579,7 @@ export const digests = pgTable(
   (t) => [uniqueIndex("digests_user_period_idx").on(t.userId, t.cadence, t.periodKey)],
 );
 
-/** Web Push subscriptions (one row per browser / installed app). Same shape as PickupChecker's. */
+/** Web Push subscriptions (one row per browser / installed app). Same shape as a sibling product's. */
 export const pushSubscriptions = pgTable(
   "push_subscriptions",
   {

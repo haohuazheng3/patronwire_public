@@ -3,9 +3,10 @@ import { and, eq, inArray, notInArray } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { stripe, stripeConfigured } from "@/lib/stripe";
 import { env } from "@/lib/env";
-import { restoreLapsedUpgrade, retrieveSubscription, syncSubscription } from "@/lib/billing";
+import { chargeReversed, disputeOpened, restoreLapsedUpgrade, retrieveSubscription, syncSubscription } from "@/lib/billing";
 import { customerIdOf, isOurs } from "@/lib/billing/core";
 import { TERMINAL_STATUSES } from "@/lib/billing/status";
+import { alertWebhookFailure, processStripeEvent, type Handled } from "@/lib/billing/webhook";
 import { notifyOwner } from "@/lib/mail/send";
 import { recordError, errorMessage } from "@/lib/errors";
 import { logOps } from "@/lib/ops";
@@ -22,18 +23,30 @@ const HANDLED = new Set<string>([
   "customer.subscription.pending_update_expired",
   "invoice.paid",
   "invoice.payment_failed",
+  "charge.refunded",
+  "charge.dispute.created",
 ]);
+
+/**
+ * Events whose object carries no metadata.app (charges, disputes): whether they are ours is decided by their Stripe
+ * customer, inside the handler, which answers "ignored" for another app's.
+ */
+const BY_CUSTOMER = new Set<string>(["charge.refunded", "charge.dispute.created"]);
+
+const ROUTE = "/api/stripe/webhook";
 
 const reply = (data: unknown, status = 200) => Response.json(data, { status, headers: { "cache-control": "no-store" } });
 
 /**
  * Stripe → us. Raw-body signature check (STRIPE_WEBHOOK_SECRET), then only objects tagged metadata.app = "patronwire"
- * (invoices carry the tag on their subscription snapshot): the Stripe account is shared with sibling products.
+ * (invoices carry the tag on their subscription snapshot; charges and disputes are matched by customer): the Stripe
+ * account is shared with sibling products.
  *
- * Idempotent by event id: the id goes into stripe_events first (ON CONFLICT DO NOTHING → already done → 200). If the
- * handler then fails, that row is deleted and we answer 500 so Stripe retries — otherwise the retry would be dropped
- * as a duplicate and the work never done (PickupChecker 2026-11-17: invoice.paid deadlocked with
- * customer.subscription.created in the same second). Every branch is idempotent. Nothing here throws unhandled.
+ * Idempotent by event id, recorded only once the work is done (lib/billing/webhook.ts processStripeEvent): an id
+ * already in stripe_events is answered 200; otherwise the handler runs and the id is written after it succeeds. A
+ * handler that fails leaves no trace, is logged, the owner is emailed (once an hour per event type at most), and
+ * Stripe is answered 500 so it sends the event again. Every branch is idempotent, so the one repeat this order
+ * allows (two deliveries racing) does no harm. Nothing here throws unhandled.
  */
 export async function POST(req: Request) {
   const secret = env.stripeWebhookSecret();
@@ -49,23 +62,43 @@ export async function POST(req: Request) {
     return reply({ error: `invalid signature: ${errorMessage(e)}` }, 400);
   }
   if (!HANDLED.has(event.type)) return reply({ ignored: "event type" });
-  if (!isOurs(event.data.object)) return reply({ ignored: "other app" });
+  if (!BY_CUSTOMER.has(event.type) && !isOurs(event.data.object)) return reply({ ignored: "other app" });
 
-  let recorded = false;
-  try {
-    const fresh = await db().insert(schema.stripeEvents).values({ id: event.id, type: event.type }).onConflictDoNothing().returning({ id: schema.stripeEvents.id });
-    if (fresh.length === 0) return reply({ duplicate: true });
-    recorded = true;
-    await handle(event);
-    return reply({ received: true });
-  } catch (e) {
-    if (recorded) await db().delete(schema.stripeEvents).where(eq(schema.stripeEvents.id, event.id)).catch(() => undefined);
-    await recordError("server", `stripe webhook ${event.type}: ${errorMessage(e)}`, { eventId: event.id }, { route: "/api/stripe/webhook" });
-    return reply({ error: "handler failed" }, 500);
+  const r = await processStripeEvent(event, {
+    seen: async (id) => {
+      const rows = await db().select({ id: schema.stripeEvents.id }).from(schema.stripeEvents).where(eq(schema.stripeEvents.id, id)).limit(1);
+      return rows.length > 0;
+    },
+    handle,
+    record: async (e) => {
+      await db().insert(schema.stripeEvents).values({ id: e.id, type: e.type }).onConflictDoNothing();
+    },
+    onFailure: async (e, error) => {
+      const message = errorMessage(error);
+      await recordError("server", `stripe webhook ${e.type}: ${message}`, { eventId: e.id }, { route: ROUTE });
+      await alertWebhookFailure(e, message, { notify: notifyOwner });
+    },
+    onRecordFailure: (e, error) =>
+      recordError("server", `stripe webhook ${e.type}: handled, but the event id was not recorded: ${errorMessage(error)}`, { eventId: e.id }, { route: ROUTE, severity: "warn" }),
+  });
+  return reply(r.body, r.status);
+}
+
+async function handle(event: Stripe.Event): Promise<Handled> {
+  switch (event.type) {
+    case "charge.refunded":
+      // A refund in full ends the subscription the charge paid for; a partial one only tells the owner.
+      return (await chargeReversed(event.data.object, "refund")).result === "ignored" ? "ignored" : "handled";
+    case "charge.dispute.created":
+      return (await disputeOpened(event.data.object)).result === "ignored" ? "ignored" : "handled";
+    default:
+      await mirror(event);
+      return "handled";
   }
 }
 
-async function handle(event: Stripe.Event): Promise<void> {
+/** Keep the subscription mirror in step with a subscription, checkout or invoice event. */
+async function mirror(event: Stripe.Event): Promise<void> {
   switch (event.type) {
     case "checkout.session.completed": {
       const s = event.data.object;

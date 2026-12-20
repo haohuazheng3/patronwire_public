@@ -1,0 +1,144 @@
+name: Uptime check
+
+# Hourly check of the live site from outside its host, on the free standard runners of a public repository.
+#
+# Shallow GET /api/health: no credentials are sent, and the endpoint answers without querying the database, so an
+# hourly call never keeps it awake. Healthy means HTTP 200 and a JSON body whose "ok" is true. One failed attempt is
+# retried once, so a single dropped connection is not an outage.
+#
+# The failed run is the alert: GitHub emails failed scheduled runs. When the repository also has the secrets
+# MAIL_WORKER_URL and MAIL_WORKER_TOKEN, the owner is emailed through the mail worker's /notify too: once when the
+# site goes down, at 00, 06, 12 and 18 UTC while it stays down, and once when it is back. "Was it down an hour ago?"
+# is read from this workflow's previous run, so no state is stored anywhere.
+#
+# Only a schedule or a manual dispatch may start it: nothing a fork or a pull request sends can reach the secrets.
+# GitHub pauses scheduled workflows in a public repository after 60 days without a commit; re-enable it from the
+# Actions tab if that ever happens.
+
+on:
+  schedule:
+    # Minute 23: away from the top of the hour (GitHub's busiest minute) and from the site's own jobs at 7 and 37.
+    - cron: "23 * * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+
+concurrency:
+  group: uptime-check
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    # A fork that enables Actions has no reason to probe the site.
+    if: ${{ !github.event.repository.fork }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      HEALTH_URL: https://patronwire.com/api/health
+    steps:
+      - name: GET /api/health
+        id: probe
+        run: |
+          set -uo pipefail
+          attempt() {
+            status=$(curl -sS -o body.json -w '%{http_code}' --max-time 15 "$HEALTH_URL" 2>curl.err || true)
+            status=${status:-000}
+            if [ "$status" = "000" ]; then
+              detail="no response ($(head -c 160 curl.err | tr '\r\n' '  '))"
+              return 1
+            fi
+            if [ "$status" != "200" ]; then
+              detail="HTTP $status"
+              return 1
+            fi
+            if ! jq -e '.ok == true' body.json >/dev/null 2>&1; then
+              detail='HTTP 200 without "ok": true'
+              return 1
+            fi
+            detail="HTTP 200"
+          }
+          ok=0
+          if attempt; then
+            ok=1
+          else
+            echo "first attempt: $detail"
+            sleep 5
+            if attempt; then ok=1; fi
+          fi
+          echo "$detail"
+          head -c 2000 body.json 2>/dev/null || true
+          echo "ok=$ok" >> "$GITHUB_OUTPUT"
+          echo "detail=$detail" >> "$GITHUB_OUTPUT"
+
+      - name: Previous run
+        id: previous
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -uo pipefail
+          # "owner/repo/.github/workflows/<file>@ref" → "<file>"
+          file="${GITHUB_WORKFLOW_REF%%@*}"
+          file="${file##*/}"
+          previous=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/${file}/runs?status=completed&per_page=5" \
+            --jq "[.workflow_runs[] | select(.id != ${GITHUB_RUN_ID})][0].conclusion // \"none\"" 2>/dev/null || echo unknown)
+          echo "previous run: ${previous:-unknown}"
+          echo "conclusion=${previous:-unknown}" >> "$GITHUB_OUTPUT"
+
+      - name: Email the owner
+        env:
+          OK: ${{ steps.probe.outputs.ok }}
+          DETAIL: ${{ steps.probe.outputs.detail }}
+          PREVIOUS: ${{ steps.previous.outputs.conclusion }}
+          WORKER_URL: ${{ secrets.MAIL_WORKER_URL }}
+          WORKER_TOKEN: ${{ secrets.MAIL_WORKER_TOKEN }}
+        run: |
+          set -uo pipefail
+          run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          kind=""
+          if [ "${OK:-0}" = "1" ]; then
+            if [ "${PREVIOUS:-}" = "failure" ]; then kind="recovered"; fi
+          elif [ "${PREVIOUS:-}" != "failure" ]; then
+            # Also when the previous run is unknown: a missed alert is worse than a repeated one.
+            kind="down"
+          elif [ $((10#$(date -u +%H) % 6)) -eq 0 ]; then
+            kind="still down"
+          fi
+          if [ -z "$kind" ]; then
+            echo "no email for this run"
+            exit 0
+          fi
+          if [ -z "${WORKER_URL:-}" ] || [ -z "${WORKER_TOKEN:-}" ]; then
+            echo "mail worker secrets are not set: GitHub's own email about a failed run is the only alert"
+            exit 0
+          fi
+          if [ "$kind" = "recovered" ]; then
+            subject="[PatronWire] recovered: /api/health is OK again"
+            text="GET ${HEALTH_URL} is healthy again."
+          else
+            label="still down"
+            if [ "$kind" = "down" ]; then label="DOWN"; fi
+            subject="[PatronWire] ${label}: /api/health → ${DETAIL:-no result}"
+            text="GET ${HEALTH_URL} failed twice in a row from the hourly uptime check (${DETAIL:-no result}). The next email comes at 00, 06, 12 or 18 UTC if it is still down, or when it recovers."
+          fi
+          body="$(head -c 4000 body.json 2>/dev/null || true)"
+          jq -n --arg subject "$subject" --arg text "$text" --arg run "$run_url" --arg body "$body" \
+            '{subject: $subject, text: ($text + "\n\nRun: " + $run + (if $body == "" then "" else "\n\nResponse:\n" + $body end))}' > notify.json
+          # A mail that cannot be sent must not change this run's result: the result is what the next run reads.
+          if curl -fsS --max-time 20 -X POST "${WORKER_URL%/}/notify" -H "Authorization: Bearer ${WORKER_TOKEN}" \
+            -H "Content-Type: application/json" --data @notify.json >/dev/null; then
+            echo "emailed: $subject"
+          else
+            echo "::warning::the mail worker did not accept the notice"
+          fi
+
+      - name: Result
+        env:
+          OK: ${{ steps.probe.outputs.ok }}
+          DETAIL: ${{ steps.probe.outputs.detail }}
+        run: |
+          if [ "${OK:-0}" != "1" ]; then
+            echo "::error::/api/health is not healthy: ${DETAIL:-no result}"
+            exit 1
+          fi
+          echo "healthy"

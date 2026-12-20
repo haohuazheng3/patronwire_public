@@ -30,7 +30,7 @@ export function categoryDescription(scope: CategoryScope, cat: Category, snap: C
   const where = scope === "all" ? "podcasts, newsletters and creators" : scope === "podcast" ? "podcasts" : "newsletters";
   const n = snap?.stats.brands ?? 0;
   const lead = n > 0 ? `${fmtInt(n)} ${cat.name} brand${n === 1 ? "" : "s"} sponsoring ${where}` : `${cat.name} brands sponsoring ${where}`;
-  return `${lead}, ranked by sponsorships in the last 90 days, with the public evidence, new sponsors and open creator programs.`;
+  return `${lead}, ranked by sponsorships in the last 90 days, with evidence and open programs.`;
 }
 
 export function categoryIndexable(snap: CategorySnapshot | null): boolean {

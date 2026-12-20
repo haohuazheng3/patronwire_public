@@ -1,6 +1,6 @@
 /**
  * GET /api/brand/[slug]/history?offset= → { rows: SponsorshipRow[], remainingViews: number | null, more }
- * (docs/contracts.md). Visitors → 401. Free: 10 distinct brands a month — the first view of a brand in a month
+ * (the API contract). Visitors → 401. Free: 10 distinct brands a month — the first view of a brand in a month
  * uses one, repeat views of it that month (and further pages) are free; over the limit → 402. Paid: unlimited,
  * history depth from the plan. Only the site's own fetch may call it (403 otherwise): a GET that spends quota must
  * not be triggerable by a link or redirect on another site (the session cookie is SameSite=Lax).

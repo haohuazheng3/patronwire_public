@@ -92,6 +92,12 @@ export class MemoryLimiter {
     return h.n <= this.limit;
   }
 
+  /** Milliseconds until `key`'s current window ends; 0 when it has no window or the window is over. */
+  retryAfterMs(key: string, now = Date.now()): number {
+    const h = this.hits.get(key);
+    return h && h.reset > now ? h.reset - now : 0;
+  }
+
   private sweep(now: number) {
     for (const [k, v] of this.hits) if (v.reset <= now) this.hits.delete(k);
     if (this.hits.size >= this.maxKeys) this.hits.clear();

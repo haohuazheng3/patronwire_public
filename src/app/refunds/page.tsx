@@ -4,8 +4,6 @@ import { CONTACT_EMAIL, LEGAL_UPDATED, REFUND_WINDOW_DAYS } from "@/content/site
 import { pageMeta } from "@/lib/seo/meta";
 import { ProsePage } from "@/components/public/Prose";
 
-export const revalidate = 86400;
-
 export const metadata: Metadata = pageMeta({
   title: "Refund policy",
   description: `Your first PatronWire payment is refundable within ${REFUND_WINDOW_DAYS} days, no questions asked. Cancel any time; your plan runs to the end of the paid period.`,
@@ -23,7 +21,7 @@ export default function RefundsPage() {
     >
       <h2 id="first">{REFUND_WINDOW_DAYS}-day refund on your first payment</h2>
       <p>
-        If you ask within {REFUND_WINDOW_DAYS} days of your first payment for a plan — monthly or yearly — we refund it in full. No questions asked. The account then moves to the Free plan.
+        If you ask within {REFUND_WINDOW_DAYS} days of your first payment for a plan — monthly or yearly — we refund it in full. No questions asked. A refund ends the plan at once: the subscription is cancelled, it will not renew, and the account moves to the Free plan.
       </p>
 
       <h2 id="cancel">Cancel any time</h2>

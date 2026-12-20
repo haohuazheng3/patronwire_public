@@ -10,6 +10,7 @@ export const metadata: Metadata = { title: "Ops sign-in", robots: { index: false
 const ERRORS: Record<string, string> = {
   bad: "That password is not right.",
   rate: "Too many attempts from this address — wait 15 minutes.",
+  unavailable: "Sign-in is paused: the attempt limiter cannot reach the database. Try again in a minute.",
   unconfigured: "ADMIN_PASSWORD or ADMIN_SESSION_SECRET is not set on this deployment.",
 };
 

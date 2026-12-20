@@ -17,7 +17,7 @@ export interface PushPayload {
   /**
    * Notifications with the same tag replace each other, and the Topic header is derived from it (server.ts). Every
    * batch gets its own tag (match id or user + send time): a stable Topic made iPhone keep only the newest of two
-   * alerts in its list (PickupChecker 2026-11-20). Never reuse a tag for a different alert.
+   * alerts in its list. Never reuse a tag for a different alert.
    */
   tag: string;
   /** ISO time the alert was sent. */
@@ -39,7 +39,7 @@ export interface PushPayload {
 /**
  * Declarative Web Push (WebKit, iOS 18.4+). A classic push is an encrypted message only our service worker can turn
  * into a banner, so iOS has to start the Home Screen app in the background first and gives it ~10 seconds; when the
- * app has not run for a while the push is dropped silently (PickupChecker measured 19 % unconfirmed after a day).
+ * app has not run for a while the push is dropped silently.
  * A message in the declarative format is shown by iOS itself. It brings no receipt, so mode 2 sends a quiet classic
  * companion after it (same tag, `silent`, its own Topic) that posts the receipt and takes itself off the screen.
  */
@@ -75,7 +75,7 @@ export function declarativeCapable(row: Pick<ModeRow, "platform" | "standalone" 
  * How this device is sent its pushes: 0 classic, 1 declarative only, 2 declarative + receipt companion.
  * push_subscriptions.push_mode: 0 = automatic, 1 / 2 = forced, 9 = always classic.
  *
- * Automatic is 2 for every capable device. PickupChecker had to move phones over one by one because workers older
+ * Automatic is 2 for every capable device. A sibling product had to move phones over one by one because workers older
  * than its tidy-up release showed the companion as a second banner; every PatronWire worker (public/sw.js) has the
  * tidy-up from its first version, so there is no old worker to wait for. A phone that confirmed nothing for a week
  * is reported as 1; it still gets the receipt companion when one is due (pushMessagesFor), because the companion's

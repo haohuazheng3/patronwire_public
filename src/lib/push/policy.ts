@@ -1,7 +1,7 @@
 /**
  * Pure Web Push rules shared by the browser (client.ts, usePush, PwaBoot), the subscribe route and the sender
  * (server.ts). No DOM, no Node, no DB here, so every rule is unit-tested (tests/alerts/push.test.ts).
- * Ported from PickupChecker, where each rule was learned in production.
+ * Ported from a sibling product, where each rule was learned in production.
  */
 
 /** VAPID public keys travel as base64url; PushManager wants the raw 65-byte P-256 point. */
@@ -120,33 +120,49 @@ export function publicPushError(error: string | null | undefined): string | null
   return "the push service did not accept the message";
 }
 
-/* ------------------------------------------------------------------ subscribe route */
+/* ------------------------------------------------------------------ subscribe / unsubscribe routes */
 
 export type SubscribeWrite =
-  | { kind: "unauthorized" }
   | { kind: "conflict" }
   | { kind: "upsert"; userId: string; dropOld: boolean };
 
 /**
- * Who a POST /api/push/subscribe may write for.
- *  - Signed in, endpoint new or already ours → upsert for the session user.
- *  - Signed in, endpoint owned by someone else → 409 (the client unsubscribes and makes a new endpoint).
- *  - No session but the body names an `oldEndpoint` we know → the push service rotated the endpoint inside the service
- *    worker (which may have no session); knowing the old endpoint proves ownership, so the row is rewritten for its owner.
- *  - Signed in with an old row that belongs to another account → the device changed hands: write for the session user
- *    and drop the old row.
+ * Who a POST /api/push/subscribe writes for. The route answers 401 before this (and before the database) when there
+ * is no session, so there is always a member:
+ *  - endpoint new or already theirs → upsert for them;
+ *  - endpoint owned by someone else → 409 (the client unsubscribes and makes a new endpoint);
+ *  - the body names an old endpoint whose row belongs to another account → the device changed hands: write for the
+ *    session's member and drop the old row.
  */
-export function decideSubscribeWrite(input: { sessionUserId: string | null; existingUserId: string | null; oldRowUserId: string | null }): SubscribeWrite {
+export function decideSubscribeWrite(input: { sessionUserId: string; existingUserId: string | null; oldRowUserId: string | null }): SubscribeWrite {
   const { sessionUserId, existingUserId, oldRowUserId } = input;
-  if (sessionUserId) {
-    if (existingUserId && existingUserId !== sessionUserId) return { kind: "conflict" };
-    return { kind: "upsert", userId: sessionUserId, dropOld: Boolean(oldRowUserId && oldRowUserId !== sessionUserId) };
-  }
-  if (oldRowUserId) {
-    if (existingUserId && existingUserId !== oldRowUserId) return { kind: "conflict" };
-    return { kind: "upsert", userId: oldRowUserId, dropOld: false };
-  }
-  return { kind: "unauthorized" };
+  if (existingUserId && existingUserId !== sessionUserId) return { kind: "conflict" };
+  return { kind: "upsert", userId: sessionUserId, dropOld: Boolean(oldRowUserId && oldRowUserId !== sessionUserId) };
+}
+
+/**
+ * POST /api/push/unsubscribe without a session is the one push request a signed-out browser may reach the database
+ * with (see the route): one DELETE by endpoint. These budgets are counted in memory before it, per address and for
+ * the instance as a whole, so no flood of made-up endpoints turns into a stream of queries that keeps Neon awake.
+ * A device needs one such request per sign-out, turn-off or rotation; a refused one is retried on a later page load.
+ */
+export const FORGET_WINDOW_MS = 3_600_000;
+export const ANON_FORGET_PER_IP = 5;
+export const ANON_FORGET_PER_INSTANCE = 30;
+/** Per signed-in member, in memory. */
+export const MEMBER_FORGET_LIMIT = 60;
+
+export type ForgetGate = "member" | "anonymous" | "limited";
+
+/**
+ * Which removal a POST /api/push/unsubscribe may run. `allow` is the in-memory counter (lib/rate-limit.ts
+ * memoryAllow): this never reads or writes anything else. The per-address budget is checked first, so one noisy
+ * address uses up its own allowance without spending the instance's.
+ */
+export function forgetGate(userId: string | null, ip: string, allow: (key: string, limit: number, windowMs: number) => boolean): ForgetGate {
+  if (userId) return allow(`push-forget:u:${userId}`, MEMBER_FORGET_LIMIT, FORGET_WINDOW_MS) ? "member" : "limited";
+  if (!allow(`push-forget:ip:${ip}`, ANON_FORGET_PER_IP, FORGET_WINDOW_MS)) return "limited";
+  return allow("push-forget:anon", ANON_FORGET_PER_INSTANCE, FORGET_WINDOW_MS) ? "anonymous" : "limited";
 }
 
 /* ------------------------------------------------------------------ sending */
@@ -154,7 +170,7 @@ export function decideSubscribeWrite(input: { sessionUserId: string | null; exis
 /** Topic header: ≤ 32 base64url characters; queued pushes with the same topic collapse at the push service. */
 export function pushTopic(tag: string): string {
   const safe = tag.replace(/[^A-Za-z0-9_-]/g, "-");
-  // Apple reads the Topic as base64url: a length of 4n + 1 is answered 400 BadWebPushTopic (PickupChecker 2026-12-03).
+  // Apple reads the Topic as base64url: a length of 4n + 1 is answered 400 BadWebPushTopic.
   if (safe.length <= 32) return safe.length % 4 === 1 ? `${safe}-` : safe;
   // FNV-1a 32-bit over the full tag keeps long tags distinct; the prefix keeps them readable in logs.
   let h = 0x811c9dc5;

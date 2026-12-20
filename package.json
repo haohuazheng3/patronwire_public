@@ -13,13 +13,13 @@
     "db:migrate": "node scripts/migrate.mjs",
     "seed": "tsx scripts/seed.ts",
     "seed:check": "tsx scripts/seed.ts --dry-run",
-    "ingest:dry": "tsx scripts/ingest-dry.ts"
+    "ingest:dry": "tsx scripts/ingest-dry.ts",
+    "smoke": "node tests/smoke/smoke.mjs",
+    "billing:reconcile": "tsx scripts/reconcile.ts"
   },
   "dependencies": {
     "@clerk/nextjs": "^7.15.3",
-    "@neondatabase/serverless": "^1.2.0",
     "@vercel/functions": "^3.10.5",
-    "aws4fetch": "^1.0.20",
     "drizzle-orm": "^0.45.4",
     "fast-xml-parser": "^5.3.0",
     "next": "16.5.3",
@@ -42,6 +42,7 @@
     "drizzle-kit": "^0.31.11",
     "eslint": "^9",
     "eslint-config-next": "16.5.3",
+    "playwright-core": "1.66.1",
     "tailwindcss": "^4",
     "tsx": "^4.23.15",
     "typescript": "^5",

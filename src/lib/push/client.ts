@@ -1,6 +1,6 @@
 "use client";
 /**
- * Browser side of Web Push (ported from PickupChecker). Everything that touches navigator/window lives here so the UI
+ * Browser side of Web Push. Everything that touches navigator/window lives here so the UI
  * components stay small and the pure helpers (platform.ts, payload.ts, policy.ts) stay testable.
  *
  * Lifecycle the helpers cover:
@@ -10,7 +10,9 @@
  *  - reconcileSubscription: tells the server about this endpoint when it is unknown, disabled (410 earlier) or last
  *    reported more than a day ago.
  *  - turnOffPush / finishTurnOff: "Turn off" is remembered on the device; none of the repairs above runs again until
- *    "Turn on" is tapped (PickupChecker 2026-11-25: a repair turned phones back on seconds after "Turn off").
+ *    "Turn on" is tapped.
+ *  - forgetDeviceOnSignOut / keepSubscribed: signing out takes this device off the account (server row and the
+ *    browser's subscription); signing in again links it without a tap when notifications are still allowed.
  */
 import { platformFromUA, isInAppBrowser, type DevicePlatform } from "./platform";
 import { bytesToUrlBase64, RESYNC_AFTER_MS, resyncDecision, subscriptionNeedsRenewal, urlBase64ToBytes, type ServerDevice } from "./policy";
@@ -71,7 +73,7 @@ export async function registerSw(): Promise<ServiceWorkerRegistration | null> {
   if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return null;
   try {
     // A registration with a running worker is used as it is: register() queues behind PwaBoot's update(), which
-    // downloads sw.js, and on a slow connection the card sat on "Checking…" (PickupChecker 2026-12-04).
+    // downloads sw.js, and on a slow connection the card sat on "Checking…".
     const sw = navigator.serviceWorker;
     const existing = typeof sw.getRegistration === "function" ? await sw.getRegistration("/").catch(() => undefined) : undefined;
     if (existing?.active) return existing;
@@ -321,13 +323,18 @@ export async function syncSubscription(sub: PushSubscription, extra: { oldEndpoi
   if (turnedOffHere()) return { ok: false, status: 0, code: "off" };
   const json = sub.toJSON();
   const opts = sub.options as PushSubscriptionOptions | undefined;
+  // The row to rewrite: the endpoint the server last stored for this browser when it is no longer the current one
+  // (the service worker took a rotation it could not report: it has no session with the app closed), else the one
+  // subscribePush just replaced.
+  const stored = syncRecord()?.endpoint;
+  const previous = stored && stored !== sub.endpoint ? stored : replacedEndpoint && replacedEndpoint !== sub.endpoint ? replacedEndpoint : undefined;
   const body = {
     endpoint: json.endpoint,
     keys: json.keys,
     ...deviceInfo(),
     expirationTime: typeof sub.expirationTime === "number" ? Math.round(sub.expirationTime) : null,
     appServerKey: bytesToUrlBase64(opts?.applicationServerKey ?? null) ?? undefined,
-    oldEndpoint: extra.oldEndpoint ?? (replacedEndpoint && replacedEndpoint !== sub.endpoint ? replacedEndpoint : undefined),
+    oldEndpoint: extra.oldEndpoint ?? previous,
   };
   replacedEndpoint = null;
   let res: Response;
@@ -386,7 +393,7 @@ export async function reconcileSubscription(sub: PushSubscription, opts: { probe
   if (r.status === 409) return "conflict";
   if (r.ok) return "synced";
   // Only the daily touch did not get through (offline, server down): the server stored this endpoint before and has
-  // not said otherwise, so the device is still on (PickupChecker 2026-12-04: a bad connection showed "Off").
+  // not said otherwise, so the device is still on.
   return lastAt != null && !gone && (r.status === 0 || r.status >= 500) ? "fresh" : "error";
 }
 
@@ -395,7 +402,9 @@ export async function resolveConflict(vapidPublicKey?: string | null): Promise<{
   const key = vapidPublicKey || (await fetchVapidKey());
   if (!key) return null;
   const sub = await subscribePush(key, { fresh: true });
-  const result = await syncSubscription(sub);
+  // The endpoint the server just refused is the row to drop, whatever this browser stored before it.
+  const owned = replacedEndpoint;
+  const result = await syncSubscription(sub, owned && owned !== sub.endpoint ? { oldEndpoint: owned } : {});
   return { sub, result };
 }
 
@@ -410,6 +419,50 @@ export async function forgetSubscription(endpoint: string): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+/** Signing out waits this long for the device to be taken off the account, then goes ahead regardless. */
+export const SIGN_OUT_PUSH_LIMIT_MS = 2_500;
+
+/**
+ * Signing out: this device stops getting the account's alerts. Without this the server row outlives the session and
+ * the next person at this browser keeps receiving the previous member's notifications.
+ *
+ * Call it before the session ends (the dashboard's "Sign out") so the request still says whose device it is; called
+ * after (AuthNav sees the session go: another tab signed out), the endpoint alone is the proof. The server row goes
+ * first and its request is started before anything is awaited, so it leaves even if the page is on its way out
+ * (keepalive); then the browser's own subscription is dropped, which kills the endpoint at the push service should
+ * the request not have arrived (the first push to it then switches the row off). The device is marked signed out so
+ * PwaBoot does not subscribe it again for nobody. Safe to call twice: the second call finds nothing to forget.
+ * Never throws, and resolves within SIGN_OUT_PUSH_LIMIT_MS: a failure here must not keep anyone signed in.
+ */
+export function forgetDeviceOnSignOut(): Promise<void> {
+  if (typeof window === "undefined") return Promise.resolve();
+  const known = syncRecord()?.endpoint ?? null;
+  clearSyncRecord();
+  markSignedOut();
+  const sent = known ? forgetSubscription(known) : Promise.resolve(true);
+  const rest = (async () => {
+    const sub = await currentSubscription();
+    if (!sub) return;
+    if (sub.endpoint !== known) await forgetSubscription(sub.endpoint);
+    await sub.unsubscribe();
+  })();
+  const work = Promise.all([sent, rest]).then(() => undefined, () => undefined);
+  return Promise.race([work, new Promise<void>((resolve) => window.setTimeout(resolve, SIGN_OUT_PUSH_LIMIT_MS))]);
+}
+
+/**
+ * Notifications are allowed and not turned off on this device: make sure the browser holds a subscription and the
+ * server has it for whoever is signed in. PwaBoot does the same on every page load; this is for the moment a member
+ * signs in (or a sign-out did not go through) on a page that is already open.
+ */
+export async function keepSubscribed(): Promise<void> {
+  if (!pushSupported() || permissionState() !== "granted" || turnedOffHere()) return;
+  const key = await fetchVapidKey();
+  if (!key) return;
+  const sub = await repairSubscription(key);
+  if (sub) await reconcileSubscription(sub).catch(() => undefined);
 }
 
 const BLOCKED_KEY = "pw:push:blocked";

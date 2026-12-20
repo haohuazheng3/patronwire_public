@@ -1,6 +1,6 @@
 /*
  * Install guide illustrations (phone / browser mocks), step numbers, the platform switch and progress checks.
- * Ported from PickupChecker's globals; uses only the design tokens of src/app/globals.css. Loaded by the push
+ * Ported from a sibling product's globals; uses only the design tokens of src/app/globals.css. Loaded by the push
  * components that use these classes (a global stylesheet, imported once, deduplicated by Next).
  */
 .mock {

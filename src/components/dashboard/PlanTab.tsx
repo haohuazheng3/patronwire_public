@@ -12,6 +12,7 @@ import { PlanPanel } from "@/components/billing/PlanPanel";
 import { fetchBillingStatus } from "@/components/billing/useBillingStatus";
 import { limitText } from "./format";
 import { UserIcon } from "./icons";
+import { clearSignedOut, forgetDeviceOnSignOut, keepSubscribed } from "@/lib/push/client";
 import { PLAN_CHANGED_EVENT, useDash } from "./state";
 import { useToast } from "./Toast";
 
@@ -92,11 +93,17 @@ export function PlanTab() {
           disabled={signingOut}
           onClick={async () => {
             setSigningOut(true);
+            // First, while the session can still say whose device this is: it stops getting this account's alerts.
+            // It never throws and gives up after a moment, so it cannot keep anyone signed in.
+            await forgetDeviceOnSignOut();
             try {
               await signOut({ redirectUrl: "/" });
             } catch {
               setSigningOut(false);
               toast("Couldn't sign out. Try again.", "error");
+              // Still signed in: the device goes back on the account.
+              clearSignedOut();
+              void keepSubscribed();
             }
           }}
         >

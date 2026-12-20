@@ -1,8 +1,8 @@
 "use client";
 /**
- * Email → 6-digit code, one entry for signing in and signing up (Clerk's future API, our own UI; ported from
- * PickupChecker's EmailSignIn). An address with an account signs in with email_code; any other address signs up
- * with that email and an emailed code. No password, no name, no Google. Clerk sends the code.
+ * Email → 6-digit code, one entry for signing in and signing up (Clerk's future API, our own UI). An address with
+ * an account signs in with email_code; any other address signs up with that email and an emailed code. No password,
+ * no name, no Google. Clerk sends the code.
  *
  * Bot protection: <div id="clerk-captcha" /> is where Clerk mounts its sign-up CAPTCHA, and Clerk Protect may hold
  * an attempt until the browser runs a challenge — run after every step (lib/protectCheck.ts).
@@ -27,8 +27,8 @@ import { TRIAL_DAYS } from "./trial";
 
 /**
  * Codes this page asked for, by address: a second one voids the first. Outside the component because the sheet
- * mounts the form again each time it opens. PickupChecker (2026-11-13, 11-27): a member whose mail took a minute
- * asked again five times, each time typing the code the new request had just made worthless.
+ * mounts the form again each time it opens. Without the count, someone whose mail takes a minute asks again and
+ * again, each time typing the code the new request has just made worthless.
  */
 const SENT = new Map<string, number>();
 

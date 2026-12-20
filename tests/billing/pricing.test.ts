@@ -3,6 +3,9 @@ import { compareRows, cellText, fastest, historyText } from "@/lib/billing/compa
 import { pricingFaq } from "@/lib/billing/faq";
 import { faqLd, ldJson, productLd } from "@/lib/billing/ld";
 import { PLANS, PLAN_ORDER, REFUND_DAYS, type PlanLimits } from "@/lib/plans";
+import { PRICES_UPDATED_ON, longDate, pricesUpdatedLine } from "@/lib/billing/updated";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 
 describe("comparison table", () => {
   const rows = compareRows();
@@ -57,5 +60,24 @@ describe("Product JSON-LD", () => {
   });
   it("cannot break out of its script tag", () => {
     expect(ldJson({ a: "</script><script>alert(1)</script>" })).not.toContain("</script>");
+  });
+});
+
+describe("the line under the price table", () => {
+  it("states the currency and the day the prices were last reviewed, as plain text", () => {
+    expect(PRICES_UPDATED_ON).toBe("2026-12-20");
+    expect(pricesUpdatedLine()).toBe("Prices in USD · last updated December 20, 2026");
+  });
+  it("formats the day the same in every time zone", () => {
+    expect(longDate("2026-01-01")).toBe("January 1, 2026");
+    expect(longDate("2027-03-09")).toBe("March 9, 2027");
+    expect(() => longDate("soon")).toThrow();
+  });
+  it("is a constant in the source, not the build date, and is rendered by the server page", () => {
+    const read = (rel: string) => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), "utf8");
+    expect(read("../../src/lib/billing/updated.ts")).not.toMatch(/Date\.now\(\)|new Date\(\)/);
+    const page = read("../../src/app/pricing/page.tsx");
+    expect(page).not.toMatch(/^"use client"/);
+    expect(page).toContain("{pricesUpdatedLine()}");
   });
 });

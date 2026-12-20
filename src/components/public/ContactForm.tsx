@@ -1,6 +1,6 @@
 "use client";
 /**
- * Contact form → POST /api/contact {email, topic, message, website} (docs/contracts.md). `website` is a honeypot:
+ * Contact form → POST /api/contact {email, topic, message, website} (the API contract). `website` is a honeypot:
  * hidden from people, filled by bots, dropped by the server. Feedback is instant (the button changes on press);
  * a failure keeps what was typed and offers the email address instead.
  *
@@ -13,7 +13,7 @@ import { CONTACT_BACK, CONTACT_TOPICS, DEFAULT_CONTACT_TOPIC, contactResult } fr
 
 const RATE_LIMITED = "Too many messages from your network just now. Please try again in a few minutes, or email us.";
 
-export function ContactForm({ email }: { email: string }) {
+export function ContactForm({ email, replyPromise }: { email: string; replyPromise: string }) {
   const [state, setState] = useState<"idle" | "busy" | "done" | "error">("idle");
   const [errMsg, setErrMsg] = useState("");
 
@@ -62,7 +62,7 @@ export function ContactForm({ email }: { email: string }) {
     return (
       <div className="pane-2 fade-in p-6" role="status">
         <p className="h3">Thanks — your message is in.</p>
-        <p className="mt-2 text-ink-2">We read every message and reply from {email}, usually within two working days.</p>
+        <p className="mt-2 text-ink-2">A person reads every message. {replyPromise}</p>
       </div>
     );
   }

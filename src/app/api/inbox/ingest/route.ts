@@ -2,13 +2,14 @@ import { z } from "zod";
 import { db, schema } from "@/lib/db";
 import { env, bearerOk } from "@/lib/env";
 import { errorMessage, recordError } from "@/lib/errors";
+import { spfVerdict } from "@/lib/admin/inboxAuth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const MAX_BODY = 600_000;
 /**
- * What is kept of a message (Neon has 1 GB; CLAUDE.md rule 3: no raw HTML). The inbox panel shows the text, the
+ * What is kept of a message (Neon has 1 GB; internal notes rule 3: no raw HTML). The inbox panel shows the text, the
  * headers and the verdicts; the HTML is only kept as a 20 KB excerpt for a look at the markup. Rows go after 30 days
  * (lib/intel/retention.ts).
  */
@@ -41,10 +42,11 @@ export async function POST(req: Request) {
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "bad_request" }, { status: 400 });
   const b = parsed.data;
+  const auth = b.auth || b.headers?.["received-spf"] ? { ...b.auth, spf: spfVerdict(b.headers, b.auth?.spf) } : null;
   try {
     const [row] = await db()
       .insert(schema.inboxMessages)
-      .values({ to: b.to, from: b.from, subject: b.subject ?? null, text: b.text ?? null, html: b.html ?? null, headers: b.headers ?? null, auth: b.auth ?? null })
+      .values({ to: b.to, from: b.from, subject: b.subject ?? null, text: b.text ?? null, html: b.html ?? null, headers: b.headers ?? null, auth })
       .returning({ id: schema.inboxMessages.id });
     return Response.json({ ok: true, id: row.id }, { headers: { "cache-control": "no-store" } });
   } catch (e) {

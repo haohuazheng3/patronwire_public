@@ -5,7 +5,7 @@
  */
 import { useState } from "react";
 import { useClerk } from "@clerk/nextjs";
-import { clearPendingSignIn } from "./signInState";
+import { clearPendingSignIn, safeNext } from "./signInState";
 
 export function SignOutButton({
   className = "btn btn-ghost btn-sm",
@@ -20,7 +20,7 @@ export function SignOutButton({
   const { signOut } = useClerk();
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
-  const to = redirectTo.startsWith("/") && !redirectTo.startsWith("//") ? redirectTo : "/";
+  const to = safeNext(redirectTo) ?? "/";
 
   const onClick = async () => {
     if (pending) return;

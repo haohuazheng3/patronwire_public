@@ -2,6 +2,7 @@ import { PendingLink } from "@/components/ui/PendingLink";
 import { Logo } from "@/components/brand/Logo";
 import { CATEGORIES } from "@/lib/intel/taxonomy";
 import { TrackingChoice } from "@/components/site/Consent";
+import { BRAND_SHORT } from "@/content/brand";
 
 const COLS: { title: string; links: { href: string; label: string }[] }[] = [
   {
@@ -44,9 +45,7 @@ export function Footer() {
         <div className="grid gap-10 md:grid-cols-[1.3fr_repeat(4,1fr)]">
           <div>
             <Logo />
-            <p className="mt-4 max-w-xs text-sm leading-relaxed text-ink-3">
-              Sponsorship intelligence for independent creators: which brands are paying creators like you, and an alert the day they start.
-            </p>
+            <p className="mt-4 max-w-xs text-sm leading-relaxed text-ink-3">{BRAND_SHORT}</p>
           </div>
           <div>
             <p className="eyebrow mb-3">Categories</p>

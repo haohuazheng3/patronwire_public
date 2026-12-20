@@ -75,6 +75,8 @@ export const SourceUpdateSchema = z
 export const UserActionSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("comp"), userId: z.string().trim().min(1).max(100), days: z.coerce.number().int().min(1).max(366) }),
   z.object({ action: z.literal("end_comp"), userId: z.string().trim().min(1).max(100) }),
+  /** Erase the account. `confirm` is the account's email as the admin typed it: the server compares it again. */
+  z.object({ action: z.literal("delete"), userId: z.string().trim().min(1).max(100), confirm: z.string().trim().min(3).max(200) }),
 ]);
 
 export const MessageActionSchema = z.discriminatedUnion("action", [

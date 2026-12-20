@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { db, hasDatabase, schema } from "@/lib/db";
-import { rateLimit, clientIp } from "@/lib/rate-limit";
+import { rateLimitStrict, clientIp } from "@/lib/rate-limit";
 import { errorMessage, recordError } from "@/lib/errors";
 import { issues, readInput, reply } from "@/lib/admin/http";
 import { notifyOwnerWithReply } from "@/lib/admin/notify";
@@ -27,7 +27,7 @@ const Body = z.object({
 
 /**
  * POST /api/remove {url, email, relation?, reason?, website?} → {ok:true}. A creator or brand asks us to remove a page
- * or stop tracking an outlet; stored in opt_outs and handled from /admin/messages within 7 days (CLAUDE.md rule 6).
+ * or stop tracking an outlet; stored in opt_outs and handled from /admin/messages within 7 days (internal notes rule 6).
  * The owner is emailed with Reply-To set to the requester. 5 requests per IP per hour.
  * One of the few anonymous routes that write Neon (the request has to be stored). The limiter's in-memory gate
  * (lib/rate-limit.ts) refuses an address this instance has already seen 5 times before any database write.
@@ -39,7 +39,10 @@ export async function POST(req: Request) {
   const parsed = Body.safeParse(input.data);
   if (!parsed.success) return reply(req, input, { error: "bad_request", detail: issues(parsed.error) }, 400, "/remove");
   const ip = clientIp(req);
-  if (!(await rateLimit(`remove:${ip}`, 5, 60 * 60 * 1000).catch(() => true))) {
+  // Fails closed: when the limiter cannot count, an anonymous write is refused rather than let through unmetered.
+  const gate = await rateLimitStrict(`remove:${ip}`, 5, 60 * 60 * 1000);
+  if (gate === "unavailable") return reply(req, input, { error: "unavailable", detail: "Requests cannot be stored right now — email contact@patronwire.com." }, 503, "/remove");
+  if (gate === "limited") {
     return reply(req, input, { error: "rate_limited", detail: "Too many requests from this address — try again in an hour." }, 429, "/remove");
   }
   const b = parsed.data;

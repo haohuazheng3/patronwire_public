@@ -3,27 +3,41 @@
  * Alert rules: list (pause / resume / edit / delete, all optimistic) and the builder. The builder offers every alert
  * type but locks the ones above the member's plan (with the plan that has them), and every cadence but explains the
  * cap: a Free rule set to "instant" still goes out in the weekly digest.
+ *
+ * Webhooks (Slack, Discord, any https endpoint): a field in the builder on a plan that has them, a locked line naming
+ * that plan otherwise. The saved URL never comes back to the browser (its path is a secret): the list shows the host
+ * and the last characters, how the latest delivery went, and "Send test".
  */
 import { useState } from "react";
 import { AUDIENCE_BANDS, CATEGORIES, EVENT_KINDS, PLATFORMS } from "@/lib/intel/taxonomy";
 import { PLANS, effectiveCadence, type Cadence } from "@/lib/plans";
 import { EMPTY_FILTERS, describeFilters, kindAllowed, type RuleFilters } from "@/lib/alerts/rules";
-import type { RuleView } from "@/lib/alerts/types";
+import type { RuleView, RuleWebhookView } from "@/lib/alerts/types";
 import { PendingLink } from "@/components/ui/PendingLink";
 import { track } from "@/lib/track";
-import { api } from "./api";
+import { api, webhookPlan } from "./api";
 import { limitText, relTime } from "./format";
 import { LockIcon, PlusIcon } from "./icons";
 import { useDash } from "./state";
 import { useToast } from "./Toast";
 
 const CADENCE_NAME: Record<Cadence, string> = { instant: "Instant", daily: "Daily digest", weekly: "Weekly digest" };
+const HOOK_NAME: Record<RuleWebhookView["kind"], string> = { slack: "Slack", discord: "Discord", generic: "Webhook" };
+
+/** How a rule's latest webhook delivery went, in a few words. */
+function hookStatus(w: RuleWebhookView, planName: string): { text: string; bad: boolean } {
+  if (!w.active) return { text: `paused on ${planName}`, bad: true };
+  if (!w.last) return { text: "nothing sent yet", bad: false };
+  if (w.last.status === "sent") return { text: `last delivered ${relTime(w.last.at)}`, bad: false };
+  return { text: `last delivery ${w.last.status === "skipped" ? "skipped" : "failed"} ${relTime(w.last.at)}${w.last.error ? ` (${w.last.error})` : ""}`, bad: true };
+}
 
 export function Rules() {
   const { data, setData } = useDash();
   const toast = useToast();
   const [editing, setEditing] = useState<RuleView | "new" | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const [testing, setTesting] = useState<string | null>(null);
   const plan = data.plan.id;
   const limit = data.plan.limits.rules;
   const used = data.rules.length;
@@ -42,6 +56,19 @@ export function Rules() {
     }
     setRules(res.data.rules);
     toast(r.paused ? `“${r.name}” is back on.` : `“${r.name}” paused.`);
+  }
+
+  // Nothing to roll back: a test changes nothing here. The button shows progress at once and the answer is the
+  // other side's own HTTP status.
+  async function sendTest(r: RuleView) {
+    if (testing) return;
+    setTesting(r.id);
+    const res = await api<{ ok: boolean; status: number | null; error: string | null }>(`/api/rules/${encodeURIComponent(r.id)}/webhook-test`, "POST");
+    setTesting(null);
+    if (!res.ok) return toast(`${res.message} No test was sent.`, "error");
+    const where = r.webhook ? HOOK_NAME[r.webhook.kind] : "Webhook";
+    if (res.data.ok) toast(`Test delivered: ${where} answered HTTP ${res.data.status}.`);
+    else toast(`Test not delivered: ${res.data.error ?? "no answer"}.`, "error");
   }
 
   async function remove(r: RuleView) {
@@ -119,8 +146,22 @@ export function Rules() {
                       {effectiveCadence(plan, "rule", r.cadence) !== r.cadence && <> (set to {CADENCE_NAME[r.cadence].toLowerCase()}; {PLANS[plan].name} sends {CADENCE_NAME[effectiveCadence(plan, "rule", r.cadence)].toLowerCase()})</>}
                       {r.lastMatchedAt ? ` · last match ${relTime(r.lastMatchedAt)}` : " · no matches yet"}
                     </p>
+                    {r.webhook && (
+                      <p className="mt-1 text-xs text-ink-3">
+                        <span className="font-medium text-ink-2">{HOOK_NAME[r.webhook.kind]}</span>{" "}
+                        <span className="num break-all">{r.webhook.hint}</span>
+                        {" · "}
+                        <span className={hookStatus(r.webhook, PLANS[plan].name).bad ? "text-warn" : undefined}>{hookStatus(r.webhook, PLANS[plan].name).text}</span>
+                      </p>
+                    )}
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5">
+                    {r.webhook?.active && (
+                      <button type="button" className="btn btn-quiet btn-sm" disabled={testing !== null} aria-busy={testing === r.id} onClick={() => void sendTest(r)}>
+                        {testing === r.id && <span className="spinner" aria-hidden />}
+                        {testing === r.id ? "Sending…" : "Send test"}
+                      </button>
+                    )}
                     <button type="button" className="btn btn-ghost btn-sm" onClick={() => setEditing(r)}>Edit</button>
                     <button type="button" className="btn btn-quiet btn-sm" onClick={() => void togglePause(r)}>{r.paused ? "Resume" : "Pause"}</button>
                     {confirmDelete === r.id ? (
@@ -156,6 +197,12 @@ export function RuleBuilder({ initial, onCancel, onSaved }: { initial: RuleView 
   const [keyword, setKeyword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // "keep": the rule's saved webhook stays as it is. "set": a URL typed here replaces it (or is the first one).
+  // "off": no webhook (the saved one, if any, is removed on save).
+  const [hook, setHook] = useState<"keep" | "set" | "off">(initial?.webhook ? "keep" : "off");
+  const [hookUrl, setHookUrl] = useState("");
+  const canHook = data.plan.limits.webhooks === true;
+  const hookPlan = webhookPlan();
   const allowed = PLANS[plan].limits.ruleCadences;
   const effective = effectiveCadence(plan, "rule", cadence);
 
@@ -168,7 +215,11 @@ export function RuleBuilder({ initial, onCancel, onSaved }: { initial: RuleView 
 
   async function save() {
     setError(null);
-    const body = { name: name.trim() || "My alert", filters: f, cadence };
+    const url = hookUrl.trim();
+    if (hook === "set" && !/^https:\/\/\S+$/i.test(url)) return setError("Webhook URL: paste the full URL, starting with https://");
+    // Sent only when it changes: the saved URL is not in the browser to send back.
+    const webhook = hook === "set" ? { webhookUrl: url } : hook === "off" && initial?.webhook ? { webhookUrl: null } : {};
+    const body = { name: name.trim() || "My alert", filters: f, cadence, ...webhook };
     setBusy(true);
     const res = initial
       ? await api<{ rule: RuleView; rules: RuleView[] }>(`/api/rules/${encodeURIComponent(initial.id)}`, "PATCH", body)
@@ -326,6 +377,45 @@ export function RuleBuilder({ initial, onCancel, onSaved }: { initial: RuleView 
             ? cadence === "instant" ? "A push (or email) the moment it matches, outside your quiet hours." : `One email with everything that matched, at your digest hour${cadence === "weekly" ? " on Mondays" : ""}.`
             : <>{PLANS[plan].name} sends rule alerts as a {CADENCE_NAME[effective].toLowerCase()}. Your choice is kept and applies as soon as you <PendingLink href="/pricing?from=cadence" className="underline underline-offset-4">upgrade</PendingLink>.</>}
         </p>
+      </fieldset>
+
+      <fieldset>
+        <legend className="label">Also post to Slack, Discord or a webhook</legend>
+        {hook === "keep" && initial?.webhook ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-sm text-ink-2">
+              {canHook ? "Posting to" : `Paused on ${PLANS[plan].name}:`} <span className="num break-all">{initial.webhook.hint}</span>
+            </span>
+            {canHook && <button type="button" className="btn btn-ghost btn-sm" onClick={() => setHook("set")}>Replace URL</button>}
+            <button type="button" className="btn btn-quiet btn-sm text-bad" onClick={() => setHook("off")}>Remove</button>
+          </div>
+        ) : canHook ? (
+          <>
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" className="h-4 w-4 accent-[var(--accent)]" checked={hook === "set"} onChange={(e) => setHook(e.target.checked ? (initial?.webhook && !hookUrl.trim() ? "keep" : "set") : "off")} />
+              Post this rule&apos;s alerts to a webhook as well
+            </label>
+            {hook === "set" && (
+              <div className="mt-3">
+                <label className="sr-only" htmlFor="rule-hook">Webhook URL</label>
+                <input id="rule-hook" className="input" type="url" inputMode="url" autoComplete="off" spellCheck={false} maxLength={500} placeholder="https://hooks.slack.com/services/…" value={hookUrl} onChange={(e) => setHookUrl(e.target.value)} />
+              </div>
+            )}
+            <p className="mt-2 text-xs text-ink-3">
+              A Slack incoming-webhook URL, a Discord webhook URL, or any https address that accepts a JSON POST. Alerts
+              still reach your inbox, phone and email as before.{initial?.webhook && hook === "off" && " The saved webhook is removed when you save."}
+            </p>
+          </>
+        ) : (
+          <p className="flex items-start gap-2 text-sm text-ink-2">
+            <LockIcon className="mt-0.5 h-4 w-4 shrink-0 text-ink-3" />
+            <span>
+              {initial?.webhook && hook === "off" ? "The saved webhook is removed when you save. " : null}
+              Slack, Discord and webhook delivery {hookPlan ? `comes with ${PLANS[hookPlan].name}` : "is not part of your plan"}. You&apos;re on {PLANS[plan].name}.{" "}
+              <PendingLink href="/pricing?from=webhook" className="font-medium text-accent-text underline underline-offset-4">Compare plans</PendingLink>
+            </span>
+          </p>
+        )}
       </fieldset>
 
       {error && <p role="alert" className="text-sm text-bad">{error}</p>}

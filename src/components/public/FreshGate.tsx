@@ -4,6 +4,7 @@
  * page — no cloaking); paid members get the rows from /api/live/brand/[slug] via BrandAccess.
  */
 import { PendingLink } from "@/components/ui/PendingLink";
+import { PLANS } from "@/lib/plans";
 import { PUBLIC_DELAY_DAYS } from "@/lib/readmodel/types";
 import { useBrandAccess } from "./BrandAccess";
 import { SponsorshipRows } from "./SponsorshipRows";
@@ -40,7 +41,7 @@ export function FreshGate({ freshCount, brandName, signInHref }: { freshCount: n
       ) : access.state === "loading" ? (
         <span className="skeleton block h-9 w-32 shrink-0 rounded-full" aria-hidden="true" />
       ) : (
-        <PendingLink href="/pricing" className="btn btn-ink btn-sm shrink-0">See Scout — $10/mo</PendingLink>
+        <PendingLink href="/pricing" className="btn btn-ink btn-sm shrink-0">See {PLANS.scout.name} — ${PLANS.scout.monthly}/mo</PendingLink>
       )}
     </div>
   );

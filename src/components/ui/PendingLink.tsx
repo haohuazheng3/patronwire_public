@@ -4,13 +4,17 @@
  * via Next 16 `useLinkStatus`) and prefetches on intent only — hover, touch, focus — never on viewport entry.
  * Viewport prefetch turns every page view into dozens of function invocations on Vercel. Use this for every
  * internal link; pass prefetch={true} only for a link that must be instant (rare).
+ *
+ * While its navigation is pending the link also announces it on window (NAV_EVENT, navState.ts): NavSkeleton in the
+ * root layout swaps the content area, or just the result list, for skeleton modules. A link that pages or filters a
+ * result list says so with data-nav="results" (ResultsLink).
  */
 import Link, { useLinkStatus } from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useLayoutEffect, useRef, type ComponentProps, type RefObject } from "react";
+import { announceNav } from "./navState";
 
-export const NAV_EVENT = "pw:nav";
-export interface NavEventDetail { href: string; pending: boolean }
+export { NAV_EVENT, type NavEventDetail } from "./navState";
 
 function PendingProbe({ anchor }: { anchor: RefObject<HTMLAnchorElement | null> }) {
   const { pending } = useLinkStatus();
@@ -20,8 +24,9 @@ function PendingProbe({ anchor }: { anchor: RefObject<HTMLAnchorElement | null> 
     if (!pending) { el.removeAttribute("data-pending"); return; }
     el.setAttribute("data-pending", "true");
     const href = el.href;
-    window.dispatchEvent(new CustomEvent<NavEventDetail>(NAV_EVENT, { detail: { href, pending: true } }));
-    return () => { window.dispatchEvent(new CustomEvent<NavEventDetail>(NAV_EVENT, { detail: { href, pending: false } })); };
+    const results = el.dataset.nav === "results";
+    announceNav({ href, pending: true, source: el, results });
+    return () => announceNav({ href, pending: false, source: el, results });
   }, [pending, anchor]);
   return null;
 }

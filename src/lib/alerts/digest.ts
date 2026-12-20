@@ -7,16 +7,28 @@
  * Before the email is built every match is checked again: the event must still be public (events.ts) and one of its
  * rules or follows must still stand (standing.ts); the rest are skipped (they stay in the inbox).
  *
- * Idempotent: the digests row (unique user × cadence × period) is written before the email is sent and removed again
- * if the send fails, so a retried cycle never sends a period twice and a failed one is retried. Emails go through
- * Resend's batch endpoint (lib/mail/send.ts sendEmailBatch), 100 per request, each with List-Unsubscribe headers.
+ * Idempotent, per period and per match:
+ *  - the digests row (unique user × cadence × period) is written before the email is sent and removed again if the
+ *    send fails or the digest could not be put together, so a retried cycle never sends a period twice and a failed
+ *    one is retried;
+ *  - each match is claimed for its digest before the send (matches.digest_id). After the send the digest row is
+ *    marked as sent first (match_count > 0), then its matches are closed. Should closing them fail, they are still
+ *    pending when the next digest comes round, and that digest closes them instead of sending them again (prepare).
+ *    A claim whose digest row is gone, or was never marked as sent, counts for nothing: the match goes out with the
+ *    next digest.
+ * Every write after the send is retried and files its own failure (writeback.ts). Emails go through Resend's batch
+ * endpoint (lib/mail/send.ts sendEmailBatch), 100 per request, each with List-Unsubscribe headers.
+ *
+ * Webhooks (Studio; webhookSend.ts): once a digest is settled its matches are posted to the webhooks of the rules
+ * they came from, one message per rule. The period row keeps a digest, and so its webhook messages, from going out
+ * twice; a match already posted when it was an instant alert is left out.
  */
-import { and, asc, eq, inArray, lte } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, lte, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { env } from "@/lib/env";
 import { errorMessage, recordError } from "@/lib/errors";
 import { logOps } from "@/lib/ops";
-import { PLANS } from "@/lib/plans";
+import { PLANS, type PlanId } from "@/lib/plans";
 import { sendEmailBatch, type EmailInput } from "@/lib/mail/send";
 import { digestEmail } from "@/lib/mail/templates/digest";
 import type { MailItem } from "@/lib/mail/templates/item";
@@ -29,8 +41,11 @@ import { loadEventTargets, loadUserSources } from "./sources";
 import { standingCadence } from "./standing";
 import { digestDue, periodKey, safeZone, type DigestCadence } from "./time";
 import { unsubscribeLinks } from "./unsubscribe";
+import { deliverRuleWebhooks, type WebhookItem } from "./webhookSend";
+import { writeBack } from "./writeback";
 
 const { matches: m, digests: dg, notifications: n, users: u } = schema;
+const ROUTE = "alerts/digest";
 /** Users handled per Resend batch request. */
 const CHUNK = 50;
 /** Matches read per digest (the email lists 25 in full; the inbox has the rest). */
@@ -42,12 +57,18 @@ export interface DigestStats {
   pushes: number;
   matches: number;
   errors: number;
+  /** Webhook messages accepted / not accepted by the member's endpoint. */
+  webhooks: number;
+  webhooksFailed: number;
 }
 
 interface Prepared {
   userId: string;
   email: string;
   optedOut: boolean;
+  plan: PlanId;
+  /** The digest's matches as the webhooks of their rules get them. */
+  hookItems: WebhookItem[];
   /** digest row id per cadence written for this send */
   rows: { id: number; cadence: DigestCadence; matchIds: number[] }[];
   mail: EmailInput | null;
@@ -58,7 +79,7 @@ interface Prepared {
 
 export async function sendDigests(opts: { deadline: number; cache: EntitlementCache; now?: Date }): Promise<DigestStats> {
   const now = opts.now ?? new Date();
-  const stats: DigestStats = { due: 0, emails: 0, pushes: 0, matches: 0, errors: 0 };
+  const stats: DigestStats = { due: 0, emails: 0, pushes: 0, matches: 0, errors: 0, webhooks: 0, webhooksFailed: 0 };
   const d = db();
   const pending = await d
     .selectDistinct({ userId: m.userId, mode: m.mode })
@@ -97,7 +118,7 @@ export async function sendDigests(opts: { deadline: number; cache: EntitlementCa
         if (p) prepared.push(p);
       } catch (e) {
         stats.errors++;
-        await recordError("cron", `digest prepare failed: ${errorMessage(e)}`, { userId: user.id }, { route: "alerts/digest" });
+        await recordError("cron", `digest prepare failed: ${errorMessage(e)}`, { userId: user.id }, { route: ROUTE });
       }
     }
     if (prepared.length === 0) continue;
@@ -107,18 +128,28 @@ export async function sendDigests(opts: { deadline: number; cache: EntitlementCa
       ids = await sendEmailBatch(mails.map((p) => p.mail!));
     } catch (e) {
       stats.errors++;
-      await recordError("cron", `digest batch send failed: ${errorMessage(e)}`, { users: mails.length }, { route: "alerts/digest" });
-      // Nothing went out: free the periods for the next cycle. Opted-out users (no email) are settled below anyway.
-      const failedRows = mails.flatMap((p) => p.rows.map((r) => r.id));
-      if (failedRows.length) await d.delete(dg).where(inArray(dg.id, failedRows)).catch(() => undefined);
+      await recordError("cron", `digest batch send failed: ${errorMessage(e)}`, { users: mails.length }, { route: ROUTE });
+      // Nothing went out: free the periods for the next cycle (the matches' claims go with the rows they point to).
+      // Opted-out users (no email) are settled below anyway.
+      await releasePeriods(mails.flatMap((p) => p.rows.map((r) => r.id)), { users: mails.length });
       for (const p of mails) p.rows = [];
     }
     const providerByUser = new Map(mails.map((p, k) => [p.userId, ids[k] ?? null]));
     stats.emails += mails.filter((p) => p.rows.length).length;
-    await settle(prepared, providerByUser, now, stats);
+    await settle(prepared, providerByUser, now, stats, opts.deadline);
   }
   if (stats.due) await logOps("alerts", stats.errors ? "warn" : "info", `digests: ${stats.emails} email(s), ${stats.pushes} push(es), ${stats.matches} match(es)`, { ...stats });
   return stats;
+}
+
+/**
+ * Gives digest periods back after nothing was sent for them, so the next cycle (still inside the digest hour's window:
+ * time.ts digestDue) tries again. If the rows cannot be removed the period counts as gone and its matches wait for
+ * the next one: filed, not sent twice.
+ */
+async function releasePeriods(rowIds: number[], sample: Record<string, unknown>): Promise<void> {
+  if (rowIds.length === 0) return;
+  await writeBack("digest periods not released after nothing was sent", () => db().delete(dg).where(inArray(dg.id, rowIds)), { route: ROUTE, sample: { ...sample, rows: rowIds.length } });
 }
 
 async function prepare(
@@ -130,6 +161,12 @@ async function prepare(
   const d = db();
   const ent = await entitlementsFor(cache, user.id);
   const tz = safeZone(user.timezone);
+  // Matches an earlier digest carried and could not close afterwards (settle): its row says it was sent, so they are
+  // closed here and never go out a second time.
+  await d
+    .update(m)
+    .set({ state: "digested", deliveredAt: now })
+    .where(and(eq(m.userId, user.id), eq(m.state, "pending"), isNotNull(m.digestId), sql`exists (select 1 from ${dg} where ${dg.id} = ${m.digestId} and ${dg.matchCount} > 0)`));
   // A downgraded member's pending daily matches move to the weekly digest (and go out now if that is due).
   const plan = digestCadences(ent.plan, wanted, digestDue("weekly", now, tz, user.digestHour));
   if (plan.moveDailyToWeekly) {
@@ -147,6 +184,23 @@ async function prepare(
     if (row) rows.push({ id: row.id, cadence, matchIds: [] });
   }
   if (rows.length === 0) return null; // this period already went out
+  try {
+    return await compose(user, rows, ent.plan, now);
+  } catch (e) {
+    // The digest could not be put together and nothing was sent: the period must not count as gone.
+    await releasePeriods(rows.map((r) => r.id), { userId: user.id });
+    throw e;
+  }
+}
+
+/** Reads, re-checks and claims the matches of the digest rows just written, and builds the email. */
+async function compose(
+  user: { id: string; email: string; emailOptOut: boolean },
+  rows: Prepared["rows"],
+  planId: PlanId,
+  now: Date,
+): Promise<Prepared | null> {
+  const d = db();
   const list = await d
     .select({ id: m.id, eventId: m.eventId, mode: m.mode, reason: m.reason, viaFollow: m.viaFollow, ruleIds: m.ruleIds })
     .from(m)
@@ -161,7 +215,7 @@ async function prepare(
   ]);
   const src = sources.get(user.id) ?? { rules: [], follows: [] };
   // Still public, and still wanted: a rule deleted or paused, or a brand unfollowed since, takes its matches out.
-  const keep = (x: (typeof list)[number]) => views.has(x.eventId) && standingCadence(ent.plan, x, src, targets.get(x.eventId) ?? null, views.get(x.eventId)!.kind) != null;
+  const keep = (x: (typeof list)[number]) => views.has(x.eventId) && standingCadence(planId, x, src, targets.get(x.eventId) ?? null, views.get(x.eventId)!.kind) != null;
   const usable = list.filter(keep);
   const hidden = list.filter((x) => !keep(x));
   if (hidden.length) await d.update(m).set({ state: "skipped" }).where(inArray(m.id, hidden.map((x) => x.id)));
@@ -170,6 +224,11 @@ async function prepare(
   if (count === 0) {
     await d.delete(dg).where(inArray(dg.id, rows.map((r) => r.id)));
     return null;
+  }
+  // Claimed before the send: which digest carried a match must be on record before the email leaves, or a failed
+  // write afterwards could not be told from a match that was never sent.
+  for (const r of rows) {
+    if (r.matchIds.length) await d.update(m).set({ digestId: r.id }).where(and(inArray(m.id, r.matchIds), eq(m.state, "pending")));
   }
   const cadence: DigestCadence = rows.some((r) => r.cadence === "weekly") ? "weekly" : "daily";
   const items: MailItem[] = usable
@@ -185,8 +244,8 @@ async function prepare(
       to: user.email,
       cadence,
       items,
-      free: ent.plan === "free",
-      feedDelayDays: PLANS[ent.plan].limits.feedDelayDays,
+      free: planId === "free",
+      feedDelayDays: PLANS[planId].limits.feedDelayDays,
       site,
       manageUrl: `${site}/dashboard?tab=settings`,
       unsubscribeUrl: unsub.url,
@@ -194,37 +253,57 @@ async function prepare(
       ref: `digest-${rows.map((r) => r.id).join("-")}`,
     });
   }
-  return { userId: user.id, email: user.email, optedOut, rows, mail, count, cadence };
+  const hookItems = usable.map((x) => ({ matchId: x.id, ruleIds: x.ruleIds, event: views.get(x.eventId)! }));
+  return { userId: user.id, email: user.email, optedOut, plan: planId, hookItems, rows, mail, count, cadence };
 }
 
-/** After the batch: mark matches digested, write counts and notifications, push "your digest is ready". */
-async function settle(prepared: Prepared[], providerByUser: Map<string, string | null>, now: Date, stats: DigestStats): Promise<void> {
+/**
+ * After the batch: mark the digests as sent and close their matches, write notifications, push "your digest is ready".
+ * The emails have left, so nothing here may be skipped because an earlier write failed: each one stands alone.
+ */
+async function settle(prepared: Prepared[], providerByUser: Map<string, string | null>, now: Date, stats: DigestStats, deadline: number): Promise<void> {
   const d = db();
   const settled = prepared.filter((p) => p.rows.length);
   if (settled.length === 0) return;
-  const devices = pushConfigured() ? await enabledSubscriptionsFor(settled.map((p) => p.userId)) : new Map<string, PushRow[]>();
+  const devices = pushConfigured() ? await enabledSubscriptionsFor(settled.map((p) => p.userId)).catch(async (e) => {
+    stats.errors++;
+    await recordError("cron", `digest push devices not read: ${errorMessage(e)}`, { users: settled.length }, { route: ROUTE });
+    return new Map<string, PushRow[]>();
+  }) : new Map<string, PushRow[]>();
   for (const p of settled) {
     try {
+      const sample = { userId: p.userId };
+      let saved = true;
       for (const r of p.rows) {
-        if (r.matchIds.length) await d.update(m).set({ state: "digested", digestId: r.id, deliveredAt: now }).where(and(inArray(m.id, r.matchIds), eq(m.state, "pending")));
-        await d.update(dg).set({ matchCount: r.matchIds.length }).where(eq(dg.id, r.id));
+        if (r.matchIds.length === 0) continue;
+        // The digest row first (one row by primary key): it is what a later digest goes by should closing the matches fail.
+        saved = (await writeBack("digest sent but not marked sent", () => d.update(dg).set({ matchCount: r.matchIds.length }).where(eq(dg.id, r.id)), { route: ROUTE, sample: { ...sample, digestId: r.id } })) && saved;
+        saved = (await writeBack("digest sent but its matches not closed", () => d.update(m).set({ state: "digested", digestId: r.id, deliveredAt: now }).where(and(inArray(m.id, r.matchIds), eq(m.state, "pending"))), { route: ROUTE, sample: { ...sample, digestId: r.id, matches: r.matchIds.length } })) && saved;
       }
       stats.matches += p.count;
       const mainRow = p.rows.find((r) => r.cadence === p.cadence) ?? p.rows[0];
-      await d.insert(n).values({
+      // One attempt: a repeated INSERT whose first answer was lost would write the row twice.
+      saved = (await writeBack("digest notification not saved", () => d.insert(n).values({
         userId: p.userId, digestId: mainRow.id, channel: "email",
         status: p.mail ? "sent" : "skipped", providerId: providerByUser.get(p.userId) ?? null, error: p.mail ? null : "opted out of email", createdAt: now,
-      });
+      }), { route: ROUTE, sample, delaysMs: [] })) && saved;
       const rows = devices.get(p.userId) ?? [];
       if (rows.length) {
         const payload = digestPayload(p.userId, p.cadence, p.count, now);
         const res = await sendPushToRows(rows, payload, { source: "alerts", ttlSec: 12 * 3600 });
-        await d.insert(n).values({ userId: p.userId, digestId: mainRow.id, channel: "push", status: res.sent > 0 ? "sent" : "failed", providerId: payload.tag, error: res.sent > 0 ? null : res.errors[0]?.slice(0, 500) ?? null, createdAt: now });
         if (res.sent > 0) stats.pushes++;
+        saved = (await writeBack("digest notification not saved", () => d.insert(n).values({ userId: p.userId, digestId: mainRow.id, channel: "push", status: res.sent > 0 ? "sent" : "failed", providerId: payload.tag, error: res.sent > 0 ? null : res.errors[0]?.slice(0, 500) ?? null, createdAt: now }), { route: ROUTE, sample, delaysMs: [] })) && saved;
       }
+      if (!saved) stats.errors++;
     } catch (e) {
       stats.errors++;
-      await recordError("cron", `digest settle failed: ${errorMessage(e)}`, { userId: p.userId }, { route: "alerts/digest" });
+      await recordError("cron", `digest settle failed: ${errorMessage(e)}`, { userId: p.userId }, { route: ROUTE });
     }
+  }
+  // After every member's email and push are settled, so a slow endpoint holds up nobody's digest.
+  for (const p of settled) {
+    const hooks = await deliverRuleWebhooks({ userId: p.userId, plan: p.plan, items: p.hookItems, now, deadline });
+    stats.webhooks += hooks.posted;
+    stats.webhooksFailed += hooks.failed;
   }
 }

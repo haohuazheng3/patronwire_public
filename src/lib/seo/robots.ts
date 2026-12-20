@@ -29,6 +29,9 @@ export const AI_AGENTS = [
   "Bytespider",
 ] as const;
 
+/** The two search crawlers, named so their access never depends on how a parser reads the wildcard group. */
+export const SEARCH_AGENTS = ["Googlebot", "Bingbot"] as const;
+
 export const PRIVATE_PATHS = ["/dashboard", "/api/", "/admin", "/checkout"];
 
 export function robotsRules(indexable: boolean, siteUrl: string): MetadataRoute.Robots {
@@ -36,7 +39,7 @@ export function robotsRules(indexable: boolean, siteUrl: string): MetadataRoute.
   return {
     rules: [
       { userAgent: "*", allow: "/", disallow: PRIVATE_PATHS },
-      ...AI_AGENTS.map((ua) => ({ userAgent: ua, allow: "/", disallow: PRIVATE_PATHS })),
+      ...[...SEARCH_AGENTS, ...AI_AGENTS].map((ua) => ({ userAgent: ua, allow: "/", disallow: PRIVATE_PATHS })),
     ],
     sitemap: `${siteUrl}/sitemap.xml`,
     host: siteUrl,

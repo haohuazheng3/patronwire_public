@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { SitemapIndex } from "@/lib/readmodel/types";
-import { brandChunks, categoryPath, parsePart, partEntries, partIds, partLastmod, SITEMAP_CHUNK, sitemapGate, staticPages } from "@/lib/public/sitemap";
+import { brandChunks, categoryPath, indexEntries, listsUrls, parsePart, partEntries, partIds, partLastmod, SITEMAP_CHUNK, sitemapGate, staticPages } from "@/lib/public/sitemap";
+import { sitemapIndexXml, urlsetXml } from "@/lib/public/xml";
 import { program } from "./fixtures";
 
 const abs = (p: string) => `https://patronwire.com${p}`;
@@ -122,5 +123,29 @@ describe("sitemap model", () => {
     expect(new Set(entries.map((e) => e.loc)).size).toBe(entries.length);
     // Without a SitemapIndex there is nothing to add to.
     expect(partEntries("categories", null, abs, sitemapGate(null, null, platformBrands))).toEqual([]);
+  });
+});
+
+describe("the blog's sitemap in the index", () => {
+  const parts = [{ loc: abs("/sitemaps/pages.xml"), lastmod: "2026-12-19" }];
+  const blog = abs("/blog/sitemap.xml");
+
+  it("tells an empty urlset from one with a URL", () => {
+    expect(listsUrls(urlsetXml([]))).toBe(false);
+    expect(listsUrls(urlsetXml([{ loc: abs("/blog/sponsorship-playbooks/first-post"), lastmod: "2026-12-20" }]))).toBe(true);
+    expect(listsUrls("")).toBe(false);
+    expect(listsUrls("<html><body>Not found</body></html>")).toBe(false);
+  });
+
+  it("is left out while the blog has no post", () => {
+    const entries = indexEntries(parts, { loc: blog, listed: false });
+    expect(entries).toEqual(parts);
+    expect(sitemapIndexXml(entries)).not.toContain("/blog/sitemap.xml");
+  });
+
+  it("appears, dated by the newest post, as soon as there is one", () => {
+    const entries = indexEntries(parts, { loc: blog, listed: true, lastmod: "2026-12-20T09:00:00.000Z" });
+    expect(entries).toEqual([...parts, { loc: blog, lastmod: "2026-12-20" }]);
+    expect(sitemapIndexXml(indexEntries(parts, { loc: blog, listed: true }))).toContain("<loc>https://patronwire.com/blog/sitemap.xml</loc>");
   });
 });

@@ -6,7 +6,7 @@ import { getEntitlements } from "@/lib/entitlements";
 import { PLANS } from "@/lib/plans";
 import { rateLimit } from "@/lib/rate-limit";
 import { badRequest, json, newId, readJson, serverError, tooMany, zodDetail } from "@/lib/alerts/http";
-import { toProfileView } from "@/lib/alerts/member";
+import { ruleWebhookView, toProfileView } from "@/lib/alerts/member";
 import { ProfileInput, bandOf, starterRule } from "@/lib/alerts/outlets";
 import { readFilters } from "@/lib/alerts/rules";
 import { isValidTimeZone } from "@/lib/alerts/time";
@@ -64,12 +64,12 @@ export async function POST(req: Request) {
     const [existing] = await d.select().from(r).where(and(eq(r.userId, u.id), eq(r.name, starter.name), eq(r.active, true))).limit(1);
     if (existing) {
       const [row] = await d.update(r).set({ filters: { ...starter.filters }, cadence: starter.cadence, paused: false, updatedAt: now }).where(eq(r.id, existing.id)).returning();
-      rule = { id: row.id, name: row.name, filters: readFilters(row.filters), cadence: starter.cadence, paused: false, effective: true, lastMatchedAt: row.lastMatchedAt?.toISOString() ?? null, createdAt: row.createdAt.toISOString() };
+      rule = { id: row.id, name: row.name, filters: readFilters(row.filters), cadence: starter.cadence, paused: false, effective: true, lastMatchedAt: row.lastMatchedAt?.toISOString() ?? null, createdAt: row.createdAt.toISOString(), webhook: ruleWebhookView(row, ent.plan, null) };
     } else {
       const [{ n }] = await d.select({ n: count() }).from(r).where(and(eq(r.userId, u.id), eq(r.active, true)));
       if (Number(n) < limits.rules) {
         const [row] = await d.insert(r).values({ id: newId("rl"), userId: u.id, name: starter.name, filters: { ...starter.filters }, cadence: starter.cadence, createdAt: now, updatedAt: now }).returning();
-        rule = { id: row.id, name: row.name, filters: readFilters(row.filters), cadence: starter.cadence, paused: false, effective: true, lastMatchedAt: null, createdAt: row.createdAt.toISOString() };
+        rule = { id: row.id, name: row.name, filters: readFilters(row.filters), cadence: starter.cadence, paused: false, effective: true, lastMatchedAt: null, createdAt: row.createdAt.toISOString(), webhook: null };
       }
     }
     await d.update(schema.users).set({ onboardedAt: now, ...(tz ? { timezone: tz } : {}) }).where(eq(schema.users.id, u.id));

@@ -1,6 +1,6 @@
 /**
- * Response helpers for the member APIs (docs/contracts.md): JSON, `cache-control: private, no-store`,
- * 400 {error:"bad_request", detail}, 402 {error:"limit", limit, used, plan}, 404, 429.
+ * Response helpers for the member APIs (the API contract): JSON, `cache-control: private, no-store`,
+ * 400 {error:"bad_request", detail}, 402 {error:"limit", limit, used, plan, feature?}, 404, 429.
  */
 import type { PlanId } from "@/lib/plans";
 import { bufferError } from "@/lib/admin/errorBuffer";
@@ -16,8 +16,12 @@ export function badRequest(detail: string): Response {
   return json({ error: "bad_request", detail }, 400);
 }
 
-export function limitReached(limit: number, used: number, plan: PlanId): Response {
-  return json({ error: "limit", limit, used, plan }, 402);
+/**
+ * 402: the plan's limit is reached. `feature` names a limit that is a plan feature rather than a count of things
+ * ("exports", "webhooks"), so the dashboard can say which plan has it instead of "0/0".
+ */
+export function limitReached(limit: number, used: number, plan: PlanId, feature?: "exports" | "webhooks"): Response {
+  return json({ error: "limit", limit, used, plan, ...(feature ? { feature } : {}) }, 402);
 }
 
 export function notFound(): Response {

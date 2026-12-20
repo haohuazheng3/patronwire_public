@@ -187,6 +187,41 @@ export function CompControls({ userId, compUntil }: { userId: string; compUntil:
   );
 }
 
+/* ------------------------------------------------------------------ users: delete account */
+
+/**
+ * Erases an account (privacy requests). Two confirmations: a dialog that says what happens, then the account's email
+ * typed out — the server checks the typed email again, so a click on the wrong row cannot erase the wrong person.
+ */
+export function DeleteUserButton({ userId, email }: { userId: string; email: string }) {
+  const [state, setState] = useState<"idle" | "busy" | "gone">("idle");
+  const { run } = useAdminPost("/api/admin/users");
+
+  const erase = async () => {
+    const warning = `Delete ${email}?\n\nThis ends any paid plan on Stripe now (no refund is issued), deletes the sign-in, and erases the account's outlets, rules, follows, deals, devices and alert history. It cannot be undone.`;
+    if (!window.confirm(warning)) return;
+    const typed = window.prompt("Type the account's email to confirm:");
+    if (typed === null) return;
+    if (typed.trim().toLowerCase() !== email.toLowerCase()) {
+      toast("That is not this account's email — nothing was deleted.", "bad");
+      return;
+    }
+    // Not shown as done until the server says so: this one cannot be rolled back.
+    setState("busy");
+    const r = await run({ action: "delete", userId, confirm: typed.trim() }, `Deleted ${email}`);
+    setState(r.ok ? "gone" : "idle");
+    // What is left for a person to do (analytics records, a refund): said once, where it cannot be missed.
+    if (r.ok && Array.isArray(r.data.notes) && r.data.notes.length) window.alert(`Deleted ${email}.\n\n${r.data.notes.map((n) => `• ${String(n)}`).join("\n")}`);
+  };
+
+  if (state !== "idle") return <span className="text-xs text-ink-3">{state === "busy" ? "deleting…" : "deleted"}</span>;
+  return (
+    <button type="button" className="btn btn-sm btn-quiet !py-1 !text-bad" onClick={erase} title="Erase this account and its data (privacy request)">
+      Delete account
+    </button>
+  );
+}
+
 /* ------------------------------------------------------------------ messages */
 
 export function HandleControls({ kind, id, handled, outcome, canHide }: { kind: "contact" | "opt_out"; id: number; handled: boolean; outcome?: string | null; canHide?: boolean }) {

@@ -5,11 +5,13 @@ import {
   buildInfo,
   cycleStates,
   cyclesCheck,
+  errorsCheck,
   missingEnv,
   missingRecommended,
-  openErrorCount,
+  openErrors,
   probeDatabase,
   probeStore,
+  stripeCheck,
   type Check,
 } from "@/lib/admin/health";
 
@@ -20,12 +22,16 @@ export const maxDuration = 30;
 const NO_STORE = { "cache-control": "no-store" };
 
 /**
- * GET /api/health — shallow (default): config names + object store + build id. No database: every external probe
- * (the Cloudflare mail worker, uptime monitors) calls this, and a query would wake Neon each time.
+ * GET /api/health — shallow (default): config names + Stripe mode + object store + build id. No database: every
+ * external probe (the Cloudflare mail worker, uptime monitors) calls this, and a query would wake Neon each time.
+ * `checks.stripe.detail` is "live" | "test" | "not configured", read off the key's prefix; in production anything
+ * but "live" fails the check (a sandbox key there means nobody can pay).
  *
- * GET /api/health?deep=1 — also the database ping, each cycle's heartbeat age against its limit, the open error count,
+ * GET /api/health?deep=1 — also the database ping, each cycle's heartbeat age against its limit, the open errors,
  * and a warning for recommended variables that are missing (UNSUBSCRIBE_SECRET: no one-click unsubscribe).
- * Deep mode wakes Neon, so it is not open to the public (CLAUDE.md: public traffic never touches Neon): it needs
+ * An unresolved error group of severity error/fatal fails `checks.errors` (count + the latest one's summary), so the
+ * probe turns red until someone has looked at it and resolved it in the admin console.
+ * Deep mode wakes Neon, so it is not open to the public (public traffic never touches the database): it needs
  * `Authorization: Bearer $CRON_SECRET` (GitHub Actions health.yml) or the admin session cookie. Otherwise 401.
  *
  * 200 when every check passes, 503 otherwise, with the reason. Env values are never shown — only missing names.
@@ -40,16 +46,17 @@ export async function GET(req: Request) {
   const checks: Record<string, Check> = {};
   const missing = missingEnv(REQUIRED_ENV);
   checks.config = { ok: missing.length === 0, detail: missing.length ? `missing: ${missing.join(", ")}` : `${REQUIRED_ENV.length} required variables set` };
+  checks.stripe = stripeCheck(env.isProd());
 
   const store = await probeStore(env.isProd());
   checks.store = { ok: store.ok, detail: store.detail };
 
   const cycles = cycleStates(store.heartbeat);
   if (deep) {
-    const [database, errors] = await Promise.all([probeDatabase(), openErrorCount()]);
+    const [database, errors] = await Promise.all([probeDatabase(), openErrors()]);
     checks.database = { ok: database.ok, detail: database.detail };
     checks.cycles = cyclesCheck(cycles);
-    checks.errors = { ok: true, warn: (errors ?? 0) > 0, detail: errors == null ? "unknown" : `${errors} open error group${errors === 1 ? "" : "s"}` };
+    checks.errors = errorsCheck(errors);
     const soft = missingRecommended();
     checks.recommended = { ok: true, warn: soft.length > 0, detail: soft.length ? soft.map((m) => `${m.name} not set: ${m.effect}`).join("; ") : "recommended variables set" };
   }

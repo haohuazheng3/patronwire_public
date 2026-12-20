@@ -3,9 +3,10 @@
  * Last-resort error page (the root layout itself failed). It renders its own document, so it brings the design
  * system's stylesheet and theme along, and reports the failure to /api/errors (the error inbox, source "client").
  */
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import "./globals.css";
 import { THEME_BOOT } from "@/lib/theme";
+import { reloadForStaleBuild, staleBuildReloadPending } from "@/lib/staleBuild";
 
 function report(error: unknown) {
   try {
@@ -25,9 +26,25 @@ function report(error: unknown) {
 }
 
 export default function GlobalError({ error, retry }: { error: unknown; retry: () => void }) {
+  // A script file of the previous deployment that is gone: reload once for the current build (lib/staleBuild.ts)
+  // instead of showing and reporting an error. Decided at the first render; the effect sets the once-only mark.
+  const [reloading] = useState(() => staleBuildReloadPending(error));
   useEffect(() => {
+    if (reloadForStaleBuild(error)) return;
     report(error);
   }, [error]);
+  if (reloading) {
+    return (
+      <html lang="en" suppressHydrationWarning>
+        <head>
+          <title>PatronWire</title>
+          <meta name="robots" content="noindex" />
+          <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
+        </head>
+        <body aria-busy="true" />
+      </html>
+    );
+  }
   return (
     <html lang="en" suppressHydrationWarning>
       <head>

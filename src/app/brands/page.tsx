@@ -14,7 +14,7 @@ import {
 } from "@/lib/public/filters";
 import { CATEGORIES, PLATFORMS } from "@/lib/intel/taxonomy";
 import { categoryName, fmtInt, MOMENTUM_LABEL, platformName } from "@/lib/public/format";
-import { pageRobots } from "@/lib/seo/meta";
+import { clampDescription, pageRobots, socialMeta } from "@/lib/seo/meta";
 import { itemListLd } from "@/lib/seo/jsonld";
 import { BrandCard } from "@/components/public/BrandCard";
 import { Breadcrumbs } from "@/components/public/Breadcrumbs";
@@ -24,7 +24,8 @@ import { Icon } from "@/components/public/Icon";
 import { JsonLd } from "@/components/public/JsonLd";
 import { Pagination } from "@/components/public/Pagination";
 
-export const revalidate = 3600;
+// No `revalidate`: the page reads searchParams (filters, search, paging), so it renders per request. It reads only
+// the object-store snapshot through the data cache, never the database.
 
 type Props = { searchParams: Promise<SearchParams> };
 
@@ -33,16 +34,18 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   const filtered = hasBrandFilters(f);
   const cat = f.category ? categoryName(f.category) : null;
   const title = cat ? `${cat} brands that sponsor creators` : "Brands that sponsor creators — directory";
-  const description = cat
-    ? `${cat} brands sponsoring podcasts, newsletters and creators, ranked by sponsorships in the last 90 days, with the public evidence for each.`
-    : "Every brand PatronWire has seen sponsoring podcasts, newsletters and creators: who is active now, who is new, who runs an open program — with the public evidence.";
+  const description = clampDescription(
+    cat
+      ? `${cat} brands sponsoring podcasts, newsletters and creators, ranked by sponsorships in the last 90 days, with the public evidence for each.`
+      : "Every brand PatronWire has seen sponsoring podcasts and newsletters: who is active now, who is new and who runs an open program, with the public evidence.",
+  );
   const canonical = !filtered && f.page > 1 ? `/brands?page=${f.page}` : "/brands";
   const robots = pageRobots(!filtered);
   return {
     title,
     description,
     alternates: { canonical },
-    openGraph: { title, description, url: canonical },
+    ...socialMeta({ title, description, path: canonical }),
     ...(robots ? { robots } : {}),
   };
 }

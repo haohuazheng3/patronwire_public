@@ -1,7 +1,7 @@
 /**
  * Clerk Protect's mid-flow challenge, run by our own sign-in form.
  *
- * Why (PickupChecker, FlowGlance 2026-12-12 13:21 UTC): a visitor from ChatGPT entered the right code twice; both times Clerk answered
+ * Why: a visitor from ChatGPT entered the right code twice; both times Clerk answered
  * the sign-up with status "missing_requirements" and missingFields ["protect_check"], and no account was made. Clerk
  * Protect can hold a sign-in or sign-up until the browser runs a challenge. Clerk's own components run it in a modal,
  * but we never load them (Clerk's future API, our own UI), so the attempt stayed stuck and every Verify failed the same

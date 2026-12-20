@@ -289,3 +289,19 @@ html[data-theme="dark"] .field::after { mix-blend-mode: screen; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* ------------------------------------------------------------------ navigation skeletons (components/ui/NavSkeleton) */
+/* While a navigation is pending, the content area (data-nav-busy="main" on <main>) or just a result list
+   ("results" on its container) shows skeleton modules in place of its stale children. The children are taken out of
+   the flow, not covered: nothing lies on top of the page, the header and footer keep their place, no click is
+   intercepted. */
+main[data-nav-busy="main"] > :not([data-nav-skeleton]),
+[data-nav-busy="results"] > :not([data-nav-skeleton]) { display: none !important; }
+/* The content area keeps its height while it is swapped (NavSkeleton pins it), so the skeleton follows the reader:
+   in view below the header wherever they had scrolled to, and never past the end of the content area. NavSkeleton
+   sets `top` inline to where the sticky header ends (two rows on a phone); the value here is only the fallback. */
+.nav-skel-page { position: sticky; top: 5rem; }
+@media (prefers-reduced-motion: reduce) {
+  /* Still blocks, no sweep. */
+  .nav-skel .skeleton::after { animation: none; }
+}

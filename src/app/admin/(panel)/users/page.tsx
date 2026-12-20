@@ -3,7 +3,7 @@ import { requireAdmin } from "@/lib/admin/guard";
 import { PAGE, adminUsers, userTotals } from "@/lib/admin/queries";
 import { num, pageParam, param, timeAgo, requestTime } from "@/lib/admin/format";
 import { FilterChip, Filters, Pager, Pill, Section, Stat, Table, When } from "../../_components/ui";
-import { CompControls } from "../../_components/forms";
+import { CompControls, DeleteUserButton } from "../../_components/forms";
 import { CopyText } from "../../_components/client";
 
 export const dynamic = "force-dynamic";
@@ -79,7 +79,10 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
               num(u.devices),
               num(u.rules),
               num(u.follows),
-              u.onboardedAt ? <span key="o" className="text-xs text-ink-3">onboarded</span> : <span key="o" className="text-xs text-warn">not onboarded</span>,
+              <span key="o" className="flex flex-col items-start gap-1">
+                {u.onboardedAt ? <span className="text-xs text-ink-3">onboarded</span> : <span className="text-xs text-warn">not onboarded</span>}
+                <DeleteUserButton userId={u.id} email={u.email} />
+              </span>,
             ];
           })}
         />

@@ -13,7 +13,7 @@ export const revalidate = 3600;
 
 export const metadata: Metadata = pageMeta({
   title: "Live feed — new creator sponsorships as we find them",
-  description: `Every sponsorship PatronWire detects across podcasts, newsletters and creator programs, newest first, with the evidence. Public view delayed ${PUBLIC_DELAY_DAYS} days; paid plans see it live.`,
+  description: `Sponsorships PatronWire detects in podcasts, newsletters and creator programs, newest first, with the evidence. The public view runs ${PUBLIC_DELAY_DAYS} days behind.`,
   path: "/feed",
 });
 
