@@ -11,7 +11,7 @@ import { Breadcrumbs } from "@/components/public/Breadcrumbs";
 import { Icon } from "@/components/public/Icon";
 
 export const metadata: Metadata = pageMeta({
-  title: "How PatronWire works — from public evidence to an alert on your phone",
+  title: "How PatronWire works — from public evidence to your alert",
   description: "How PatronWire reads public podcast and newsletter feeds and brand program pages, ties each sponsorship to the right brand, and alerts you about your niche.",
   path: "/how-it-works",
 });

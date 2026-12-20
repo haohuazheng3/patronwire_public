@@ -6,7 +6,7 @@ import { NewSponsorsView } from "@/components/public/NewSponsorsView";
 export const revalidate = 3600;
 
 export const metadata: Metadata = pageMeta({
-  title: "New sponsors — brands that just started paying creators, every week",
+  title: "New sponsors — brands that just started paying creators",
   description: "Brands that just made their first public sponsorship of a podcast, newsletter or creator, week by week, with the evidence — the earliest moment to pitch them.",
   path: "/new-sponsors",
 });

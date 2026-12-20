@@ -6,7 +6,7 @@ import { brandFaq, latestPublicSponsorship } from "@/lib/public/brandFaq";
 import { AUDIENCE_BANDS, PLATFORMS, SPONSORSHIP_KIND_NAME } from "@/lib/intel/taxonomy";
 import { PUBLIC_DELAY_DAYS } from "@/lib/readmodel/types";
 import { bandName, categoryName, fmtDate, fmtInt, hostOf, safeHref } from "@/lib/public/format";
-import { pageMeta, signInHref } from "@/lib/seo/meta";
+import { fitTitle, pageMeta, signInHref } from "@/lib/seo/meta";
 import { brandPageLd } from "@/lib/seo/jsonld";
 import { BrandAccessProvider } from "@/components/public/BrandAccess";
 import { BrandLogo } from "@/components/public/BrandLogo";
@@ -52,7 +52,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = await getBrand(slug);
   if (!p) return { title: "Brand not found", robots: { index: false, follow: true } };
   return pageMeta({
-    title: `${p.brand.name} sponsorships — creators, podcasts & newsletters it pays`,
+    title: fitTitle([
+      `${p.brand.name} sponsorships — podcasts, newsletters & creators`,
+      `${p.brand.name} sponsorships — podcasts & newsletters`,
+      `${p.brand.name} sponsorships`,
+      p.brand.name,
+    ]),
     description: describe(p),
     path: `/brands/${p.brand.slug}`,
     indexable: p.indexable,

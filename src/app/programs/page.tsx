@@ -11,7 +11,7 @@ type Props = { searchParams: Promise<SearchParams> };
 
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
   const f = parseProgramFilters(await searchParams);
-  const title = "Creator programs that pay — affiliate, ambassador & pay-per-view";
+  const title = "Creator affiliate, ambassador & pay-per-view programs";
   const description = "Brands' creator, affiliate and ambassador programs and pay-per-view campaigns: pay model first, every term with its source and the date we checked it.";
   const robots = pageRobots(!hasProgramFilters(f) && f.page === 1);
   return { title, description, alternates: { canonical: "/programs" }, ...socialMeta({ title, description, path: "/programs" }), ...(robots ? { robots } : {}) };

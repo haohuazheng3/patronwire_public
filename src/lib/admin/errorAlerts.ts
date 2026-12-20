@@ -100,6 +100,15 @@ export function errorAlertEmail(groups: readonly AlertCandidate[], opts: { site:
   };
 }
 
+/**
+ * A timestamp column from a raw `db().execute` row: the driver hands these over as strings (only the query builder
+ * maps them to Date), which left every alert reading "first unknown · last unknown".
+ */
+export function rowDate(v: unknown): Date | null {
+  const d = v instanceof Date ? v : typeof v === "string" || typeof v === "number" ? new Date(v) : null;
+  return d && Number.isFinite(d.getTime()) ? d : null;
+}
+
 const { appState } = schema;
 
 const defaultDeps: ErrorAlertDeps = {
@@ -122,8 +131,8 @@ const defaultDeps: ErrorAlertDeps = {
       route: typeof row.route === "string" ? row.route : null,
       message: String(row.message ?? ""),
       count: Number(row.count ?? 1),
-      firstSeenAt: row.first_seen_at instanceof Date ? row.first_seen_at : null,
-      lastSeenAt: row.last_seen_at instanceof Date ? row.last_seen_at : null,
+      firstSeenAt: rowDate(row.first_seen_at),
+      lastSeenAt: rowDate(row.last_seen_at),
       reopened: row.reopened === true,
     }));
   },

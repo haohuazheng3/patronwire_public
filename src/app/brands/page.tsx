@@ -14,7 +14,7 @@ import {
 } from "@/lib/public/filters";
 import { CATEGORIES, PLATFORMS } from "@/lib/intel/taxonomy";
 import { categoryName, fmtInt, MOMENTUM_LABEL, platformName } from "@/lib/public/format";
-import { clampDescription, pageRobots, socialMeta } from "@/lib/seo/meta";
+import { clampDescription, fitTitle, pageRobots, socialMeta } from "@/lib/seo/meta";
 import { itemListLd } from "@/lib/seo/jsonld";
 import { BrandCard } from "@/components/public/BrandCard";
 import { Breadcrumbs } from "@/components/public/Breadcrumbs";
@@ -33,7 +33,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   const f = parseBrandFilters(await searchParams);
   const filtered = hasBrandFilters(f);
   const cat = f.category ? categoryName(f.category) : null;
-  const title = cat ? `${cat} brands that sponsor creators` : "Brands that sponsor creators — directory";
+  const title = cat ? fitTitle([`${cat} brands that sponsor creators`, `${cat} brands`]) : "Brands that sponsor creators — directory";
   const description = clampDescription(
     cat
       ? `${cat} brands sponsoring podcasts, newsletters and creators, ranked by sponsorships in the last 90 days, with the public evidence for each.`

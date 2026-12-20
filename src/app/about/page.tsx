@@ -12,7 +12,7 @@ import { ProsePage } from "@/components/public/Prose";
 export const revalidate = 3600;
 
 export const metadata: Metadata = pageMeta({
-  title: "About PatronWire — sponsorship intelligence for independent creators",
+  title: "About PatronWire — sponsorship intelligence for creators",
   description: "What PatronWire is, where its sponsorship data comes from, how often each source is read, what it costs, who runs it and how to get in touch.",
   path: "/about",
 });

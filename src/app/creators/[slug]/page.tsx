@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { PendingLink } from "@/components/ui/PendingLink";
 import { getCreator } from "@/lib/public/data";
 import { PUBLIC_DELAY_DAYS } from "@/lib/readmodel/types";
-import { absUrl, pageRobots, signInHref } from "@/lib/seo/meta";
+import { absUrl, fitTitle, pageRobots, signInHref } from "@/lib/seo/meta";
 import { bandName, categoryName, fmtDate, fmtInt, platformLabel, safeHref } from "@/lib/public/format";
 import { Breadcrumbs } from "@/components/public/Breadcrumbs";
 import { FollowButton } from "@/components/public/FollowButton";
@@ -26,7 +26,7 @@ type Props = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const p = await getCreator(slug);
-  const title = p ? `${p.creator.title} — sponsors` : "Creator not found";
+  const title = p ? fitTitle([`${p.creator.title} — sponsors`, p.creator.title]) : "Creator not found";
   return {
     title,
     description: p ? `Brands that have sponsored ${p.creator.title}, from public disclosures.` : undefined,
@@ -51,7 +51,7 @@ export default async function CreatorPage({ params }: Props) {
           <div className="flex min-w-0 items-start gap-4">
             {safeHref(c.imageUrl) ? (
               // eslint-disable-next-line @next/next/no-img-element -- plain <img> from the outlet's own host
-              <img src={safeHref(c.imageUrl)!} alt="" width={72} height={72} loading="lazy" referrerPolicy="no-referrer" className="h-[72px] w-[72px] shrink-0 rounded-[20px] object-cover ring-1 ring-line" />
+              <img src={safeHref(c.imageUrl)!} alt={`${c.title} cover art`} width={72} height={72} loading="lazy" referrerPolicy="no-referrer" className="h-[72px] w-[72px] shrink-0 rounded-[20px] object-cover ring-1 ring-line" />
             ) : (
               <span className="grid h-[72px] w-[72px] shrink-0 place-items-center rounded-[20px] bg-fill-2 text-ink-2">
                 <PlatformIcon platform={c.platform} size={28} />

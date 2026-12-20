@@ -14,6 +14,7 @@ import {
   alertNewErrors,
   alertStateKey,
   errorAlertEmail,
+  rowDate,
   type AlertCandidate,
   type ErrorAlertDeps,
 } from "@/lib/admin/errorAlerts";
@@ -141,6 +142,22 @@ describe("errorAlertEmail", () => {
     expect(line.length).toBeLessThan(260);
     expect(line.endsWith("…")).toBe(true);
     expect(mail.text).toContain("More are waiting");
+  });
+});
+
+describe("rowDate (raw rows carry timestamps as strings)", () => {
+  it("reads Date, ISO string and Postgres text timestamps; anything else is null", () => {
+    expect(rowDate(new Date("2026-12-20T20:46:09.944Z"))?.toISOString()).toBe("2026-12-20T20:46:09.944Z");
+    expect(rowDate("2026-12-20T20:46:09.944Z")?.toISOString()).toBe("2026-12-20T20:46:09.944Z");
+    expect(rowDate("2026-12-20 20:46:09.944+00")?.toISOString()).toBe("2026-12-20T20:46:09.944Z");
+    for (const v of [null, undefined, "", "not a date", {}]) expect(rowDate(v)).toBeNull();
+  });
+
+  it("the email shows the times instead of \"unknown\"", () => {
+    const g = { fingerprint: "f", source: "client", route: "/x", message: "m", count: 1, firstSeenAt: rowDate("2026-12-20T20:46:09.944Z"), lastSeenAt: rowDate("2026-12-20 20:50:00+00"), reopened: false };
+    const { text } = errorAlertEmail([g], { site: "https://patronwire.com" });
+    expect(text).toContain("first 2026-12-20 20:46 UTC · last 2026-12-20 20:50 UTC");
+    expect(text).not.toContain("unknown");
   });
 });
 

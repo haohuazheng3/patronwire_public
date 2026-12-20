@@ -5,6 +5,7 @@
 import type { CategorySnapshot } from "@/lib/readmodel/types";
 import type { Category } from "@/lib/intel/taxonomy";
 import type { Qa } from "@/lib/seo/jsonld";
+import { fitTitle } from "@/lib/seo/meta";
 import { fmtInt, payHeadline } from "./format";
 
 export type CategoryScope = "all" | "podcast" | "newsletter";
@@ -21,9 +22,16 @@ export function categoryPath(scope: CategoryScope, slug: string): string {
 }
 
 export function categoryTitle(scope: CategoryScope, cat: Category): { h1: string; meta: string } {
-  if (scope === "podcast") return { h1: `${cat.name} podcast sponsors`, meta: `${cat.name} podcast sponsors — brands that sponsor podcasts` };
-  if (scope === "newsletter") return { h1: `${cat.name} newsletter sponsors`, meta: `${cat.name} newsletter sponsors — brands that sponsor newsletters` };
-  return { h1: `${cat.name} sponsors`, meta: `${cat.name} sponsors — brands that pay creators` };
+  if (scope === "podcast") {
+    const h1 = `${cat.name} podcast sponsors`;
+    return { h1, meta: fitTitle([`${h1} — brands that sponsor podcasts`, `${h1} — brands & evidence`, h1]) };
+  }
+  if (scope === "newsletter") {
+    const h1 = `${cat.name} newsletter sponsors`;
+    return { h1, meta: fitTitle([`${h1} — brands that sponsor newsletters`, `${h1} — brands & evidence`, h1]) };
+  }
+  const h1 = `${cat.name} sponsors`;
+  return { h1, meta: fitTitle([`${h1} — brands that pay creators`, `${h1} — brands paying creators`, h1]) };
 }
 
 export function categoryDescription(scope: CategoryScope, cat: Category, snap: CategorySnapshot | null): string {

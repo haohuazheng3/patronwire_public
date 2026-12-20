@@ -4,7 +4,7 @@ import { PendingLink } from "@/components/ui/PendingLink";
 import { getPrograms, validSlug } from "@/lib/public/data";
 import { budgetLeftPct, hasConflict, programIndexable, programTerms } from "@/lib/public/programTerms";
 import { fmtDate, fmtUsd, hostOf, payHeadline, payModelName, programKindName, safeHref } from "@/lib/public/format";
-import { pageMeta, signInHref } from "@/lib/seo/meta";
+import { fitTitle, pageMeta, signInHref } from "@/lib/seo/meta";
 import { BrandLogo } from "@/components/public/BrandLogo";
 import { Breadcrumbs } from "@/components/public/Breadcrumbs";
 import { StatusChip, Tag } from "@/components/public/Chips";
@@ -34,7 +34,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!d) return { title: "Program not found", robots: { index: false, follow: true } };
   const p = d.program;
   return pageMeta({
-    title: `${p.title} — ${payModelName(p.payModel).toLowerCase()} terms & how to apply`,
+    title: fitTitle([
+      ...(p.payModel && p.payModel !== "unknown" ? [`${p.title} — ${payModelName(p.payModel).toLowerCase()} terms & how to apply`] : []),
+      `${p.title} — terms & how to apply`,
+      `${p.title} — how to apply`,
+      p.title,
+    ]),
     description: `${p.brand.name}'s ${programKindName(p.kind).toLowerCase()}: ${payHeadline(p)}. Every term with its source and the date we checked it${p.status === "open" ? ", and the link to apply" : ""}.`,
     path: `/programs/${p.slug}`,
     indexable: programIndexable(p),

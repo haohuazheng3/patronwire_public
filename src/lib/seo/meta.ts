@@ -58,6 +58,26 @@ export function clampDescription(text: string, max = META_DESCRIPTION_MAX): stri
   return `${(at > max * 0.6 ? cut.slice(0, at) : cut).replace(/[\s,;:.—–-]+$/, "")}…`;
 }
 
+/** The layout's title template adds this to every page title but the home page's. */
+export const TITLE_SUFFIX = ` · ${SITE_NAME}`;
+/** Longest full title (suffix included): Bing's Site Scan warns past 70 characters, and Google cuts near 60. */
+export const TITLE_MAX = 70;
+
+/**
+ * Page titles built from data (a brand's or program's name, a category) are written as candidates from the most to
+ * the least descriptive; this returns the first that fits TITLE_MAX once the " · PatronWire" suffix is added (or on
+ * its own for an absolute title). When none fits, the last one is cut at a word with an ellipsis.
+ */
+export function fitTitle(candidates: string[], opts: { absolute?: boolean } = {}): string {
+  const room = TITLE_MAX - (opts.absolute ? 0 : TITLE_SUFFIX.length);
+  const list = candidates.map((c) => c.replace(/\s+/g, " ").trim()).filter(Boolean);
+  for (const c of list) if (c.length <= room) return c;
+  const last = list[list.length - 1] ?? SITE_NAME;
+  const cut = last.slice(0, room - 1);
+  const at = cut.lastIndexOf(" ");
+  return `${(at > room * 0.5 ? cut.slice(0, at) : cut).replace(/[\s,;:.—–&/-]+$/, "")}…`;
+}
+
 export interface PageMetaInput {
   title: string;
   description: string;

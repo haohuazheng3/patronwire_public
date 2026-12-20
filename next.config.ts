@@ -16,9 +16,9 @@ function siteBuild(): string {
  *   - Stripe Checkout and the Customer Portal are top-level navigations, not frames or form posts.
  * A policy change ships as Report-Only first (CSP_REPORT_ONLY = true), is checked in production for violations in the
  * sign-in, checkout and analytics flows, and is then enforced. Enforced since 2026-12-20, after a Report-Only run with
- * zero violations on 13 public pages at desktop and 390 px, the sign-in sheet through "Email me a code", and the
- * pricing sign-in gate. Violations are reported to /api/errors/csp and reach the error inbox (a new group emails the
- * owner), which covers the signed-in screens the rehearsal could not reach.
+ * zero violations at desktop and 390 px on 10 public pages, the sign-in sheet through "Email me a code", the pricing
+ * sign-in gate and the /dashboard redirect. Violations are reported to /api/errors/csp and reach the error inbox (a
+ * new group emails the owner), which covers the signed-in screens the rehearsal could not reach.
  */
 const CSP_REPORT_ONLY = false;
 const CLERK_HOST = "https://clerk.patronwire.com";
